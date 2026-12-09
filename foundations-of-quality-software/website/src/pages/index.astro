@@ -1,0 +1,129 @@
+---
+import { url } from "../lib/url.ts"
+import BaseLayout from "../layouts/BaseLayout.astro"
+import Beat from "../components/Beat.astro"
+import Ladder from "../components/Ladder.astro"
+import PresenterBar from "../components/PresenterBar.astro"
+import PageNav from "../components/PageNav.astro"
+import PredictReveal from "../components/PredictReveal.tsx"
+import ChartFrame from "../components/charts/ChartFrame.tsx"
+import DotPlot from "../components/charts/DotPlot.tsx"
+import ScoreTable from "../components/ScoreTable.astro"
+import ReadingGap from "../sections/opening/ReadingGap.tsx"
+import ReviewGrid from "../sections/opening/ReviewGrid.astro"
+import LadderList from "../sections/opening/LadderList.astro"
+import { errorsNoFullRead, repeats, sourceHref, thousands, trials, type Trial } from "../data/trials.ts"
+import { words } from "../sections/01/words.ts"
+import "../styles/sections/opening.css"
+
+const e = repeats.errors
+const r = repeats.regressions
+const Words = (n: number) => words(n).replace(/^./, (c) => c.toUpperCase())
+// The scoreboard's rows, in the order the morning takes them (as ScoreTable lists them).
+const scoreRows: ReadonlyArray<Trial> = [trials.types, trials.errors, trials.lint, trials.testing, trials.properties]
+// Rows where at least one review found every bug: the scoreboard question asks about these.
+const tiedRows = scoreRows.filter((t) => t.read.found.some((n) => n === t.planted))
+const ratioLow = Math.min(...tiedRows.map((t) => Math.round(t.read.seconds[0] / t.check.seconds[1])))
+const ratioHigh = Math.max(...tiedRows.map((t) => Math.round(t.read.seconds[1] / t.check.seconds[0])))
+const tiedTokens = thousands([Math.min(...tiedRows.map((t) => t.read.tokens[0])), Math.max(...tiedRows.map((t) => t.read.tokens[1]))])
+const reviewMin = Math.min(...scoreRows.map((t) => t.read.seconds[0]))
+const reviewMax = Math.max(...scoreRows.map((t) => t.read.seconds[1]))
+const tiedList = tiedRows.map((t) => t.technique.toLowerCase())
+const tiedNames = tiedList.length > 1 ? tiedList.slice(0, -1).join(", ") + " and " + tiedList.at(-1) : tiedList.join("")
+const originalFound = trials.testing.baseline?.found
+const missedNames = scoreRows.filter((t) => !tiedRows.includes(t)).map((t) => t.technique.toLowerCase()).join(" and ")
+const tiedCheck = `${Math.min(...tiedRows.map((t) => t.check.seconds[0])).toFixed(1)} to ${Math.max(...tiedRows.map((t) => t.check.seconds[1])).toFixed(1)} seconds`
+const tiedRead = `${Math.min(...tiedRows.map((t) => t.read.seconds[0]))} to ${Math.max(...tiedRows.map((t) => t.read.seconds[1]))} seconds`
+---
+<BaseLayout title="Foundations of Quality Software" bodyClass="page-opening">
+  <Fragment slot="actions">
+    <button class="btn btn-quiet present-toggle" type="button" data-present-toggle title="Presenter mode (P)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+      <span>Present</span><kbd>P</kbd>
+    </button>
+  </Fragment>
+  <div class="ladder-wrap"><Ladder /></div>
+  <main id="main" class="opening">
+    <header class="hero">
+      <p class="eyebrow">Effect Days 2026 · Livorno · the morning workshop</p>
+      <h1>Foundations of Quality Software</h1>
+      <p class="lead">When an agent writes code, how do you check its work? This workshop teaches eleven techniques, the mistakes each can detect, and the time and resources each requires.</p>
+      <p class="hero-meta">The examples, exercises and experiments use a polling app: people join a session, vote on their phones, and see the results live on the big screen. Its full server is about 4,500 lines of TypeScript. The schedule, the app in more detail and how to set up are under <a href="#before-you-start">Before you start</a>, at the end of this page.</p>
+    </header>
+
+    <Beat id="reading-gap" title="Agents write faster than people read" wide>
+      <p slot="lead">This is why anyone reaches for AI review at all. If agents produce code faster than people can review it, unreviewed code piles up. Use this model to compare how fast code is produced with how fast your team can read it.</p>
+      <ReadingGap client:visible />
+      <p class="caption">Set the code-production and review rates to your team's estimates and watch how much code remains unreviewed by the end of the day. If people cannot keep up, the obvious next step is to have an AI do the reviewing. Speed is not its problem: in the experiments below, one {trials.errors.read.who} review read the whole 4,500-line server in {reviewMin} to {reviewMax} seconds. The rest of this page asks whether it finds the same bugs every time, and what it costs.</p>
+    </Beat>
+
+    <Beat id="coin-toss" title="Does AI review find the same bugs each time?" kicker="Try it">
+      <p slot="lead">Suppose you ask an AI to review the same code twice. Does it report the same bugs both times? We tested this on the polling server. We inserted five error-handling bugs into it on purpose, inside new features that coding agents had added to the server, each a failure that the code does not handle or handles the wrong way, so we knew exactly what there was to find. Then we asked {e.who} (Anthropic's Claude Opus model, working as a coding agent) to review the code four separate times. Each review was a fresh session with no memory of the others, and each read the code without running it.</p>
+      <p>We also ran <code>{e.check.name}</code>, {e.check.about}, on the same code. In this server, each function's type lists the failures it can produce, and the compiler refuses code that leaves one of them unhandled, so <code>{e.check.name}</code> can detect these mistakes without running anything. Section 01 teaches how.</p>
+      <PredictReveal client:visible prompt={`${e.who} reviews the same code four times. Does it find all ${e.planted} bugs every time? If not, how many does it find in each review?`} label="Show the review results">
+        <p class="reveal-answer"><strong>No.</strong> {e.who} found {e.reads.join(", ")} of the {e.planted} bugs in its {words(e.reads.length)} reviews: never all {e.planted}, and not the same number each time. {Words(errorsNoFullRead.foundByAll)} of the bugs were found in every review, {words(errorsNoFullRead.foundByHalf)} in half of them, and {words(errorsNoFullRead.foundByNone)} in none. <code>{e.check.name}</code> reported all {e.check.found} on every run.</p>
+        <ChartFrame
+          kind="measured"
+          title={`Which of the ${e.planted} error-handling bugs each ${e.who} review found, by bug number`}
+          sources={[
+            { label: "the four reviews of the five error-handling bugs", href: sourceHref(e.readSource) },
+            { label: "which bugs each review found", href: sourceHref(errorsNoFullRead.source) },
+          ]}
+        >
+          <ReviewGrid who={e.who} planted={e.planted} reviews={errorsNoFullRead.byReview} checkName={e.check.name} checkFound={e.check.found} />
+        </ChartFrame>
+        <p class="caption">Each row is one fresh {e.who} review; a tick means it found that bug. The bugs are numbered only, not described, because you can run this experiment yourself: {words(e.withKit)} of the reviews were made with <code>pnpm trial errors</code>, a command in the workshop folder (the folder you download or clone; see <a href="#before-you-start">Before you start</a>, below) that makes a copy of the full polling server with the same five bugs, for you to give to your own agent; the first came from an earlier run of the same experiment. The last row is <code>{e.check.name}</code>, which gives the same answer on every run.</p>
+        <p>A second, larger experiment showed the same variation. It used {r.planted} regressions, small changes that each break something that used to work, written by an agent that had never seen the server's tests. Each set of reviews split the {r.planted} among {words(r.reviewsPerDot)} fresh {r.who} reviews, {words(r.regressionsPerReview)} each; we ran three sets, and a dot is the number one set found together. The check was the server's improved test suite: its original tests, plus tests that mutation testing added (section 04 explains how), run once on each regression. A suite catches a regression when at least one of its tests fails on it.</p>
+        <ChartFrame
+          kind="measured"
+          title={`Regressions found, out of ${r.planted}: three sets of ${words(r.reviewsPerDot)} ${r.who} reviews, and the improved test suite`}
+          sources={[{ label: "the twenty regressions, and how the suite was built", href: sourceHref(r.readSource) }]}
+        >
+          <DotPlot
+            label={`Regressions found per set of ${r.reviewsPerDot} ${r.who} reviews, out of ${r.planted}`}
+            rows={[
+              { label: `${r.who}, three sets of ${words(r.reviewsPerDot)} reviews`, dots: r.reads, dotLabel: "Set of reviews", domain: [0, r.planted], summary: `${r.reads.join(", ")} of ${r.planted}`, check: { value: r.check.found, label: `improved test suite: ${r.check.found}` } },
+            ]}
+          />
+        </ChartFrame>
+        <p class="caption">Each orange dot is one set of reviews; the blue ring is the improved test suite. It did not catch all {r.planted}, but it gives the same {r.check.found} on every run. Afterwards, one test was added for each of the two regressions it missed; the chart shows the suite as it was measured, before those two tests.</p>
+      </PredictReveal>
+    </Beat>
+
+    <Beat id="scoreboard" title="AI review compared with automated checks" kicker="Measured" wide>
+      <p slot="lead">The same comparison, for five of the techniques in this workshop. For each technique, we inserted bugs of the kind it targets into the full polling server, so we knew how many there were. Then fresh {trials.errors.read.who} sessions reviewed the code without running it, and we ran the technique's automated check on the same code: the TypeScript compiler, the linter, the test suite or two property tests. A review is a model reading about 4,500 lines and writing up what it found; a check is a program that runs the same rules over the code. Every technique's own check found all of the bugs inserted for it. One extra row, the server's original test suite, is shown for comparison, and it found {originalFound} of {trials.testing.planted}.</p>
+      <PredictReveal client:visible prompt={`On the ${tiedNames} rows, where ${trials.errors.read.who} also found every bug in at least one review, how much longer did a review take than the automated check: about 2 times, 10 times, or over 30 times?`} label="Show the scoreboard">
+        <p class="reveal-answer"><strong>{ratioLow} to {ratioHigh} times as long.</strong> On those rows ({tiedNames}), a review took {tiedRead} against {tiedCheck}. Each review also used {tiedTokens} model tokens (the units a model reads and writes, and is billed by), and the check none. Finding the same bugs is not the same as costing the same, and the cost comes back on every change.</p>
+        <ScoreTable />
+        <p class="caption">Read the rows where {trials.errors.read.who} missed bugs too: on {missedNames}, the review was both slower and less complete. Each row's technique has its own section later this morning.</p>
+      </PredictReveal>
+    </Beat>
+
+    <Beat id="what-catches-what" title="What catches what">
+      <p slot="lead">The whole morning in one list. Each technique can automate one kind of check on the program; reading stays for what no check states. Each rung names the class of mistake it catches, an example from its section, and its exercise; the title links to the section.</p>
+      <LadderList />
+      <p class="caption">Reading, marked with a dot, is not a section: it is the code review you start with. The numbered rungs are the sections, in the order the morning takes them, named for what they catch. <a href={url("/closing/")}>Closing</a> · <a href={url("/sources/")}>Where every number comes from</a></p>
+    </Beat>
+
+    <section class="before" id="before-you-start" aria-labelledby="before-title">
+      <h2 id="before-title">Before you start</h2>
+      <p>Each technique has a small exercise based on the polling app. A presenter runs a session and shows a presentation, a set of slides, on the big screen; a slide can show a poll and its live results, a word cloud of the room's answers, or a feedback card that rates the talk. People join the session and vote on their phones. The server stores each vote in its database and sends new results to every open screen over a live stream, an organisers' dashboard lists problems such as refused votes, and the app prints a closing report when the session ends. The app is written in TypeScript with Effect, a library that puts a program's failures and the services it depends on into its types. You do not need to know Effect beforehand: each section shows the few names it uses. You or your agent may spot an exercise's bug by reading the code; the exercise teaches how to detect it automatically.</p>
+      <p>Sections 00–04 run from 09:15 to 10:30; sections 05–10 run from 10:45 to 12:30. The exercise times listed in "What catches what", above, total 1 hour 38 minutes, with teaching and discussion in addition.</p>
+      <p>The workshop is one folder, which this site calls <em>the workshop folder</em>. The Download button at the top of the page gives it to you as one ZIP, which unzips to a folder called <code>foundations-of-quality-software</code>. You can also clone the same contents from <a href="https://github.com/jdegoes/foundations-of-quality-software-2026">github.com/jdegoes/foundations-of-quality-software-2026</a>; the clone's folder is called <code>foundations-of-quality-software-2026</code>, everything works the same in it, and <code>git pull</code> fetches any fixes made on the day. You need Node 24.12 or later, pnpm, and Git (the evals exercise uses <code>git apply</code>). Run <code>pnpm install</code> in the workshop folder to begin.</p>
+      <p>Every command on this site starts there: an exercise's page begins with <code>cd</code> into that exercise's folder, and <code>pnpm site</code> (which opens this website on your own machine) and <code>pnpm trial …</code> (which makes a copy of the full polling server with bugs inserted, for your own agent to review; each section explains its own) run from the workshop folder itself. Each exercise provides <code>pnpm start</code> and <code>pnpm check</code>; its page explains both commands.</p>
+    </section>
+    <footer class="opening-foot"><PageNav href={url("/")} /></footer>
+  </main>
+  <PresenterBar />
+</BaseLayout>
+
+<style>
+  .opening-foot {
+    margin-top: var(--space-8);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+  :global(html.present) .opening-foot {
+    display: none;
+  }
+</style>

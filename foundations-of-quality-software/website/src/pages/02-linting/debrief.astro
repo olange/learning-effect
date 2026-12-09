@@ -1,0 +1,31 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Debrief from "../../components/Debrief.astro"
+import RoomTally from "../../components/RoomTally.tsx"
+import { lintWeakReader, range, thousands, trials } from "../../data/trials.ts"
+import { url } from "../../lib/url.ts"
+import "../../styles/sections/02.css"
+
+const t = trials.lint
+---
+<SectionLayout num="02" page="debrief" description="Linting debrief.">
+  <Debrief
+    question="What would each mistake have cost if it had shipped?"
+    more={["Did your agent, reading the small file, call any of the mistakes correct code? On the teach page, a smaller model did exactly that on the full server."]}
+  >
+    <RoomTally
+      client:visible
+      id="02-lint"
+      title="What the room's tables found, beside the linter"
+      checkName="pnpm lint"
+      reference={{ heading: "On the full server (the teach page)", href: url("/02-linting/#agent-loop") }}
+      rows={[
+        { id: "found", label: "Tables whose agent found every mistake the four rules flag", check: "every one, on every run", placeholder: "for example, 5 of 8", measured: `Opus ${t.read.found.join(", ")} of ${t.planted}; ${lintWeakReader.who} ${lintWeakReader.diff} and ${lintWeakReader.audit} of ${lintWeakReader.planted}` },
+        { id: "endorsed", label: "Tables whose agent called one of those mistakes correct code", check: "never: a rule that is on flags every match", placeholder: "for example, 1", measured: `${lintWeakReader.who}, once` },
+        { id: "minutes", label: "Typical time for one agent review", check: "seconds", placeholder: "for example, 2 min", measured: `Opus ${range(t.read.seconds, "s")}` },
+        { id: "tokens", label: "Typical model tokens for one agent review", check: "none", placeholder: "for example, 30k", measured: `Opus ${thousands(t.read.tokens)}` },
+      ]}
+      note="Connect each lint message to what the user saw: the phones, the database, the slides and the dashboard. That connection is what the rule saves you from finding out in production."
+    />
+  </Debrief>
+</SectionLayout>

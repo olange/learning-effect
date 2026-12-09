@@ -1,0 +1,13 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Debrief from "../../components/Debrief.astro"
+import ClaimTally from "../../sections/06/ClaimTally.tsx"
+import "../../styles/sections/06.css"
+---
+<SectionLayout num="06" page="debrief" description="Adversarial testing debrief.">
+  <Debrief question="For the reviewer and for the attacker: how many claims were real, how many were false alarms, and what did each miss?">
+    <p class="debrief-lead">The site has no recorded experiment comparing these two approaches. Enter this group's exercise results as attendees report them; the counts are saved only in this browser.</p>
+    <ClaimTally client:visible />
+    <p class="caption">Nobody tells you how many real bugs there are, so count "Missed" against what the room found: a real bug is missed by one list if the other list found it, or a held-out attack exposed it, and this list did not. The check tells you only how many held-out attacks still break your repair, not which; count those as missed by both lists unless you can find the input yourself. An attacker's false alarm is a test that fails for a reason the rule does not support. How did you spot yours?</p>
+  </Debrief>
+</SectionLayout>

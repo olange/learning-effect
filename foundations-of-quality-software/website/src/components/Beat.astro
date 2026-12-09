@@ -1,0 +1,29 @@
+---
+// One step of a teach page: one idea, one element. In presenter mode a beat fills the screen.
+interface Props {
+  /** Anchor id, also kept in the URL in presenter mode. Lowercase with hyphens. */
+  id: string
+  title: string
+  /** Optional, and most beats need none: "Try it", "Measured", "Vote", "Reference", "Exercise". Never a step name from the teaching arc. */
+  kicker?: string
+  /** Let the content use the full page width instead of the reading column. */
+  wide?: boolean
+  /** On the section's core path: the beats to keep when the presenter is short of time. */
+  core?: boolean
+}
+
+const { id, title, kicker, wide = false, core = false } = Astro.props
+---
+<section class:list={["beat", { "beat-wide": wide }]} id={id} data-beat data-title={title} data-core={core ? "" : undefined} aria-labelledby={`${id}-title`}>
+  <div class="beat-inner">
+    <header class="beat-head">
+      {core && <p class="beat-core" title="Core path: keep this beat when time is short">Core</p>}
+      {kicker && <p class="eyebrow">{kicker}</p>}
+      <h2 id={`${id}-title`}>{title}</h2>
+      {Astro.slots.has("lead") && <div class="lead beat-lead"><slot name="lead" /></div>}
+    </header>
+    <div class="beat-body">
+      <slot />
+    </div>
+  </div>
+</section>

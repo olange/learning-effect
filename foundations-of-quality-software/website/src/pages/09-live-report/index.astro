@@ -1,0 +1,144 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Beat from "../../components/Beat.astro"
+import CodePanel from "../../components/CodePanel.astro"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import ConceptQuestion from "../../components/ConceptQuestion.tsx"
+import SentenceInbox from "../../sections/09/SentenceInbox.tsx"
+import SentenceVsReport from "../../sections/09/SentenceVsReport.astro"
+import DeterminismDial from "../../sections/09/DeterminismDial.tsx"
+import Tape from "../../sections/09/Tape.tsx"
+import WhatTravels from "../../sections/09/WhatTravels.tsx"
+import ReplayTest from "../../sections/09/ReplayTest.tsx"
+import { inline } from "../../lib/inline.ts"
+import { section, sectionHref } from "../../data/sections.ts"
+import "../../styles/sections/09.css"
+
+const s = section("09")
+const machines = section("08")
+const properties = section("05")
+const sentence = "I was told the book would be held for me, and then it wasn't."
+
+const priorArt: ReadonlyArray<{ name: string; href: string; what: string; edges: string; kind: "watch" | "rerun" }> = [
+  { name: "Session replay", href: "https://docs.sentry.io/product/explore/session-replay/", what: "error trackers record what the user saw and clicked before an error. You can watch it, but it does not rerun your code.", edges: "what reached the screen and the clicks, not the program's own inputs", kind: "watch" },
+  { name: "Logs", href: "https://opentelemetry.io/docs/concepts/signals/logs/", what: "lines the program wrote as it ran. They say what was replied, not the state behind it.", edges: "only what someone chose to write", kind: "watch" },
+  { name: "rr", href: "https://rr-project.org/", what: "records a Linux program once, then replays it exactly in a debugger, forwards and backwards.", edges: "the result of every system call: the clock, files, network reads", kind: "rerun" },
+  { name: "Replay.io", href: "https://www.replay.io/", what: "records a browser session so a developer can step through the code as it ran.", edges: "the browser's inputs to the page: network replies, timers, user events", kind: "rerun" },
+  { name: "FoundationDB", href: "https://apple.github.io/foundationdb/testing.html", what: "runs a whole database cluster in one deterministic simulation, so any run can be repeated exactly.", edges: "nothing: network, disks and clock are simulated from a seed, so the seed is the recording", kind: "rerun" },
+  { name: "Antithesis", href: "https://antithesis.com/", what: "runs your software in a deterministic hypervisor, so any bug it finds replays the same way.", edges: "nothing extra: the hypervisor makes every outside input come from a seed", kind: "rerun" },
+]
+
+const conceptOptions = [
+  { id: "a", html: inline("The program's own replies to its users. A replay needs them as input.") },
+  { id: "b", html: inline("Something the program read but did not compute, such as the time or a random number.") },
+  { id: "c", html: inline("Nothing. Replays drift a little, the way logs do.") },
+  { id: "d", html: inline("The order of requests 1 to 11.") },
+]
+---
+<SectionLayout num="09" page="teach" description="Reproduce a reported failure by recording requests and external inputs, then replaying the program.">
+  <Beat id="recall" title="What makes a run reproducible?" kicker="From last time" core>
+    <p class="caption">Parts of this page marked <strong>Core</strong> are the ones we keep when the session runs short; the others go deeper.</p>
+    <p slot="lead">Thirty seconds. In section 08, a failing history came back exactly from its seed. What made that possible? A seed is the number the random generator starts from (section 05): the same seed gives the same inputs every time.</p>
+    <PredictReveal client:visible mode="discuss" prompt="Turn to your neighbour for thirty seconds: why did the same seed bring back the same failing history, and what would a server need for the same to hold?">
+      <div class="lr-recall card">
+        <p>The state machine was pure: the same commands and initial state produced the same results. The test seed reproduced the generated command sequence.</p>
+        <p>A server also reads clocks, random values, and network responses. Reproducing its behaviour requires controlling or recording those inputs as well as the user's requests.</p>
+      </div>
+    </PredictReveal>
+    <p class="caption"><a href={sectionHref(properties)}>Section 05</a> explains seeds, and <a href={sectionHref(machines)}>section 08</a> used one, if you need them.</p>
+  </Beat>
+
+  <Beat id="something-went-wrong" title="Something went wrong" kicker="Try it" wide core>
+    <p slot="lead">A library app lets people reserve books and report problems. It has a “Something went wrong” button. Pressing it sends the user's sentence to the team's inbox, where an agent reads it. In the first inbox below, that sentence is all the agent gets. The second inbox, hidden for now, shows the same report when the app also attaches a recording of what happened. Consider what an agent can establish from the sentence alone before you reveal the second inbox.</p>
+    <SentenceInbox client:visible sentence={sentence} />
+    <p class="caption">Which facts would the agent need to reproduce this reservation failure? Reveal the recorded report and compare it with the sentence alone.</p>
+  </Beat>
+
+  <Beat id="sentence-against-report" title="Diagnosis from a sentence or a recorded report" kicker="Measured" wide>
+    <p slot="lead">A separate, measured experiment used the small polling booth from this section's exercise, where people join with a code and vote from their phones. As handed out, that booth has one bug, the one you will look for in the exercise. For this experiment the authors added a second, so the booth's code contained exactly two bugs, and both look the same to a user. Two users each hit one of them, a different one each, and both sent the same one-sentence complaint, word for word. (You will meet that sentence in the exercise, when <code>pnpm start</code> prints it.) Every AI reviewer got the booth's code. One group also got only the user's sentence; the other group got the recorded report for that user, including its request log: every request in order, with the reply it got, as in the library's report above. Each reviewer was asked which bug the user hit, and how sure it was.</p>
+    <PredictReveal client:visible prompt="Two AI reviewers got only the sentence, and each answered for both users. Of those four answers, how many named the bug that user actually hit?" label="Show the results">
+      <p><strong>Two of the four.</strong> Both sentence-only reviewers picked the same bug, so each was right for one user and wrong for the other. All three reviewers given a recorded report named the bug their user hit.</p>
+      <SentenceVsReport />
+      <p class="caption">The sentence-only AI reviewers chose the same explanation for both users, making each right for one user and wrong for the other. AI reviewers given recorded reports used the request log to distinguish the causes.</p>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="determinism-dial" title="Run it twice" kicker="Try it" wide>
+    <p slot="lead">Back from the measured experiment to a teaching example, a new one: this checkout program processes three shoppers in your browser. Run it twice and compare the results before controlling its clock, random values, and service responses.</p>
+    <DeterminismDial client:visible />
+    <CodePanel snippet="09/checkout" region="program" title="checkout.ts" focus={[[11, 12, 16, 17, 18, 19, 20]]} />
+    <p class="caption">The six kinds of edge are marked in the code with “← edge”; the focus button dims every other line. The program really runs in your browser. Name each source of difference before you show the switches. A source can match by chance; run both again.</p>
+  </Beat>
+
+  <Beat id="record-at-the-edges" title="Record at the edges" wide core>
+    <p slot="lead">The checkout program reads time, random values, and service responses through interfaces. These are its external inputs. Record the returned values, then supply those same values through the interfaces during replay. The list of recorded values, in the order they were read, is called the <em>tape</em>. The recorded report a user's button sends is the tape plus the requests and their replies, and a snapshot of the state to start from.</p>
+    <p>You have already seen this happen: in “Run it twice”, the list under the switches shows, for each edge, whether run 2 reads the world or the tape. The code below is how the dial does it.</p>
+    <CodePanel views={[{ snippet: "09/edges", region: "edges", label: "The edges" }, { snippet: "09/edges", region: "record", label: "Record" }, { snippet: "09/edges", region: "replay", label: "Replay" }]} />
+    <p class="caption">Compare the live, recording, and replay implementations of each interface. The program never changes; only the edges it is given do.</p>
+    <p class="caption">In Effect, each edge would be a service and the recording a layer around it; <code>effect-4.md</code>, in the workshop folder, shows how. This section's exercise uses plain functions.</p>
+  </Beat>
+
+  <Beat id="the-tape" title="Find the first incorrect reply" wide core>
+    <p slot="lead">Return to the library app. Reservations form a first-come queue: a returned book is held for the first person waiting, and another person cannot borrow it while it is held. Compare those rules with the requests and replies recorded below.</p>
+    <Tape client:visible />
+    <p class="caption">Predict where the replies first disagree, then search the log. Once it is found, compare what a log line can tell you about that request with what a replay shows. This is a simulated teaching example, separate from the polling-booth exercise.</p>
+  </Beat>
+
+  <Beat id="what-travels" title="Remove personal data from a recorded report" wide>
+    <p slot="lead">A recorded report may include requests and personal data from several users sharing an app. Remove unnecessary personal data before sharing the report, and set a retention limit. In the report below, the <code>snapshot</code> field is the desk's state at 13:00, where the replay starts, as on the tape above. A log of every request grows without end, so real systems save the whole state now and then, a snapshot, and replay only the requests after the latest one. This desk's replies depend only on the requests and the time each was made, so its tape is short: the <code>at</code> field on each request is the one external input it needs.</p>
+    <PredictReveal client:visible prompt="The quickest way to remove personal data is to delete every name from the report. If you do, does the report still replay the desk's replies?" label="Show the report">
+      <p class="reveal-answer"><strong>No.</strong> With the names deleted, a borrow or a reservation no longer says who made it, so the desk cannot rerun it and the replay breaks. Replacing each name with an alias keeps the replay working, because each person keeps one consistent id. Try both below.</p>
+      <WhatTravels client:load />
+    </PredictReveal>
+    <p class="caption">The panel reruns the report through the desk for each choice, and says whether every reply still matches.</p>
+  </Beat>
+
+  <Beat id="after-the-fix" title="After the fix" >
+    <p slot="lead">Back to the library app. Once an agent has helped repair its hold queue, review the fix and decide how to respond to the people affected. Include these three follow-up tasks:</p>
+    <ol class="lr-check card">
+      <li><span class="lr-n" aria-hidden="true">1</span><div><strong>Tell the person who reported it</strong> what happened and what changed. They took the time to press “Something went wrong” and describe the problem.</div></li>
+      <li><span class="lr-n" aria-hidden="true">2</span><div><strong>Decide what to do about what already happened.</strong> That is a decision about people, not code; talk it over below.</div></li>
+      <li><span class="lr-n" aria-hidden="true">3</span><div><strong>Keep the recording as a regression test.</strong> Replay the recorded inputs after future changes to check that the failure remains fixed: every recorded request must give the rules' reply.<ReplayTest client:visible /></div></li>
+    </ol>
+    <PredictReveal client:visible mode="discuss" prompt="At the first incorrect reply, the returned copy of Dune was held for ben, but cy had reserved it first, at 13:15. Ben may already have collected it. Whose hold counts now, and who tells the other person?">
+      <div class="lr-recall card">
+        <p>The code can now hand the next returned book to the right person, but it cannot decide this. Options include honouring ben's hold and moving cy to the front of the next return, or recalling the book. Either way, someone has to tell both people what happened and why.</p>
+      </div>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="prior-art" title="Others who record and replay" kicker="Reference" wide>
+    <p slot="lead">Tools that record a run split into two kinds. Some let you watch what happened; others rerun the code, which needs the external inputs this section is about. For each, note what it records at the program's edges: that decides whether it can rerun anything.</p>
+    <div class="lr-contrast">
+      <div class="card">
+        <h3>Watch what happened</h3>
+        <ul>
+          {priorArt.filter((p) => p.kind === "watch").map((p) => <li><a href={p.href}><strong>{p.name}</strong></a>: {p.what} <span class="lr-edges">Records at the edges: {p.edges}.</span></li>)}
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Rerun the code</h3>
+        <ul>
+          {priorArt.filter((p) => p.kind === "rerun").map((p) => <li><a href={p.href}><strong>{p.name}</strong></a>: {p.what} <span class="lr-edges">Records at the edges: {p.edges}.</span></li>)}
+        </ul>
+      </div>
+    </div>
+    <p class="caption">A log or a session recording shows the wrong reply; only a rerun shows the state that produced it, as the replay above did.</p>
+  </Beat>
+
+  <Beat id="concept-question" title="A replay that drifts" kicker="Vote" core>
+    <ConceptQuestion
+      client:visible
+      id="09-diverges"
+      question="Every request was recorded, and the replay runs the same version of the code. Its replies match up to request 11 and differ at request 12. What was not recorded?"
+      options={conceptOptions}
+      answer="b"
+      why="B. The replay feeds in every input it has. If the output still changes at 12, the program read something at 12 that the recording missed: the clock, a random number, a setting, another server's reply. A is backwards: the program's own replies are what the replay checks against, not what it feeds in. A wrong order would show up before request 12."
+    />
+  </Beat>
+
+  <Beat id="your-turn" title="Your turn" kicker="Exercise" core>
+    <p slot="lead">In the exercise, forty people use a polling booth app and one reports a failure. Record enough requests and external inputs to reproduce the behaviour, then use that report to help your agent diagnose and repair the app.</p>
+    <p><a class="btn btn-primary btn-lg" href={sectionHref(s, "exercise")}>Open the exercise</a></p>
+  </Beat>
+</SectionLayout>

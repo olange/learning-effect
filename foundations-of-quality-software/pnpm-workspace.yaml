@@ -1,0 +1,15 @@
+packages:
+  - "0*-*"
+  - "1*-*"
+  - website
+
+catalog:
+  "@effect/tsgo": 0.74.1
+  "@stryker-mutator/core": 10.1.1
+  "@stryker-mutator/tap-runner": 10.1.1
+  "@types/node": 24.19.4
+  effect: 4.2.0
+  fflate: 0.8.3
+  oxlint: 1.93.0
+  tsrs: 7.1.0-beta.tsrs5
+  typescript: 7.0.2

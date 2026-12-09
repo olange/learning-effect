@@ -1,0 +1,684 @@
+/* ---------- Closing ---------- */
+/* Imported by the closing page only. Tokens from tokens.css only. */
+
+html.present .closing-index,
+html.present .closing-foot {
+  display: none;
+}
+
+/* The ladder as a picture */
+.lp {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.lp-top {
+  padding: var(--space-4) var(--space-5);
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+}
+.lp-top-label {
+  font-weight: 700;
+}
+.lp-rungs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-rung,
+.lp-axis {
+  display: grid;
+  grid-template-columns: minmax(9rem, 11rem) minmax(0, 1.2fr) minmax(10rem, 16rem) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+.lp-rung {
+  padding: var(--space-3) var(--space-4);
+}
+/* Presenter mode: tighter rungs and gaps, so the whole picture and its caption fit the screen. */
+html.present .lp-rung {
+  padding: var(--space-2) var(--space-4);
+}
+html.present .lp-rungs {
+  gap: var(--space-1);
+}
+/* With the review bars, a rung's cost lines wrapped to three lines in a 16rem column and pushed the
+   ladder off the screen; on a projector the defect column has room to give. */
+html.present .lp-rung,
+html.present .lp-axis {
+  grid-template-columns: minmax(9rem, 11rem) minmax(0, 1fr) minmax(22rem, 1.4fr) minmax(0, 1fr);
+}
+.lp-name {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  font-weight: 700;
+}
+.lp-name a {
+  text-decoration: none;
+}
+.lp-num {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+}
+.lp-owns,
+.lp-setup,
+.lp-text {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+.lp-cost {
+  display: grid;
+  gap: 2px;
+}
+.lp-track {
+  position: relative;
+  display: block;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.lp-track-none {
+  background: repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 4px, transparent 4px, transparent 8px);
+}
+.lp-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--check);
+}
+/* Build a pipeline under a budget */
+.bp-title {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--step-1);
+}
+.bp {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+.bp-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bp-checks li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+}
+.bp-name {
+  font-weight: 700;
+}
+.bp-cost {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+.bp-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.bp-result {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-left: 4px solid var(--good);
+}
+.bp-result.is-over {
+  border-left-color: var(--bad);
+}
+.bp-cases {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+}
+.bp-tag {
+  display: inline-block;
+  min-width: 5.5rem;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: var(--step--2);
+  font-weight: 700;
+  text-align: center;
+}
+.bp-tag {
+  min-width: 8.5rem;
+}
+.bp-cases .is-merge .bp-tag {
+  background: var(--good-soft);
+}
+.bp-cases .is-morning .bp-tag,
+.bp-cases .is-looks .bp-tag {
+  background: var(--warn-soft, var(--surface-2));
+}
+.bp-cases .is-open .bp-tag {
+  background: var(--bad-soft);
+}
+.lp-bar-review {
+  background: var(--reader);
+  opacity: 0.55;
+}
+.gate-lock {
+  padding: var(--space-4) var(--space-5);
+}
+.gate-lock > * + * {
+  margin-top: var(--space-3);
+}
+.lp-tag {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--step--2);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lp-axis {
+  padding: 0 var(--space-4);
+}
+.lp-axis-track {
+  position: relative;
+  height: 1.2rem;
+}
+.lp-axis-track i {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--ink-3);
+  font-size: var(--step--2);
+  font-style: normal;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .lp-rung {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-axis {
+    display: none;
+  }
+}
+
+/* Pick your rungs */
+.pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.pick-scroll {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-3);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.pick-scroll:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.pick-table {
+  width: 100%;
+  min-width: 56rem;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+.pick-table th,
+.pick-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.pick-table tbody tr:last-child th,
+.pick-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.pick-table thead th {
+  height: 7.5rem;
+  vertical-align: bottom;
+  color: var(--ink-3);
+  font-size: var(--step--2);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.pick-table thead th span {
+  display: inline-block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.pick-table thead th.pick-corner {
+  /* Sticky like the row heads below it, so the rung names scroll under it, not over it. */
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  vertical-align: bottom;
+  text-align: left;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pick-table thead th.is-lit {
+  color: var(--accent-strong);
+}
+.pick-table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 22rem;
+  padding: 0;
+  background: var(--surface);
+  text-align: left;
+}
+.pick-row {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 550;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.pick-row:hover {
+  background: var(--surface-2);
+}
+.pick-row[aria-pressed="true"] {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pick-table td {
+  width: 2.6rem;
+  color: var(--ink-3);
+  font-size: var(--step-0);
+}
+/* The picked defect's row is tinted all the way across, so the eye can follow it to the rungs. */
+.pick-table tr.is-picked td {
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+}
+.pick-table td.is-col {
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+.pick-table td.is-lit {
+  background: var(--accent-soft);
+}
+.pick-own {
+  color: var(--accent);
+}
+.pick-table td.is-lit .pick-own {
+  font-size: var(--step-1);
+}
+.pick-some {
+  color: var(--ink-3);
+}
+.pick-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}
+.pick-swipe {
+  display: none;
+}
+.pick-panel {
+  padding: var(--space-5);
+}
+.pick-panel > * + * {
+  margin-top: var(--space-3);
+}
+.pick-empty,
+.pick-count {
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}
+.pick-class {
+  font-family: var(--font-serif);
+  font-size: var(--step-2);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.pick-answer {
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+.pick-costs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pick-costs > li {
+  display: grid;
+  grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--step--1);
+}
+.pick-costs > li:first-child {
+  font-weight: 650;
+}
+.pick-who {
+  color: var(--ink-2);
+  font-weight: 650;
+}
+.pick-what {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+/* The whole ladder */
+.full {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 0 var(--space-6);
+  list-style: none;
+}
+.full::before {
+  content: "";
+  position: absolute;
+  left: 0.55rem;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  width: 2px;
+  background: var(--accent);
+}
+.full > li {
+  margin: 0;
+}
+.full-rung {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr) minmax(0, 2fr);
+  gap: var(--space-1) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+.full-dot {
+  position: absolute;
+  left: calc(-1 * var(--space-6) + 0.1rem);
+  top: 1.15rem;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.full-reading .full-dot {
+  background: var(--bg);
+}
+.full-name {
+  grid-row: span 3;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-weight: 700;
+  font-size: var(--step-1);
+}
+.full-name a {
+  text-decoration: none;
+}
+.full-num {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.full-catches {
+  grid-column: 2 / -1;
+  color: var(--ink);
+}
+.full-when,
+.full-cost,
+.full-read {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+.full-cost {
+  color: var(--ink);
+  font-weight: 600;
+}
+.full-read {
+  grid-column: 3;
+}
+.full-when {
+  grid-column: 2;
+}
+.full-cost {
+  grid-column: 3;
+}
+.full-read-2 {
+  display: block;
+}
+.full-ratio {
+  grid-column: 3;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+.full-tag {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--step--2);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.full-what {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+/* Back through the morning */
+.closing-index {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+.closing-index h2 {
+  margin-bottom: var(--space-4);
+}
+.closing-sections {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.closing-sections > li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.closing-num {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.closing-title {
+  font-weight: 650;
+}
+.closing-title a,
+.closing-pages a {
+  text-decoration: none;
+}
+.closing-pages {
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.closing-pages span {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.closing-foot {
+  margin-top: var(--space-7);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 900px) {
+  .full-rung {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .full-name,
+  .full-catches,
+  .full-when,
+  .full-cost,
+  .full-read,
+  .full-ratio {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .pick-costs > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}
+
+@media (max-width: 640px) {
+  .pick-swipe {
+    display: inline;
+  }
+  .pick-table tbody th {
+    width: 12rem;
+    min-width: 12rem;
+  }
+  /* Size the table to its columns, so the spare width does not go to the defect column and the
+     first rungs show beside it. */
+  .pick-table {
+    width: auto;
+    min-width: 0;
+  }
+  .closing-sections > li {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+  .closing-pages {
+    grid-column: 2;
+  }
+}
+
+/* Presenter mode: one line per rung, so the whole ladder fits on the projector. */
+
+html.present .full-rung {
+  grid-template-columns: minmax(7rem, 0.7fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1.2fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+}
+html.present .full {
+  gap: var(--space-2);
+}
+html.present .full-name,
+html.present .full-catches,
+html.present .full-when,
+html.present .full-cost,
+html.present .full-read,
+html.present .full-ratio {
+  grid-row: 1;
+}
+/* "Times as long", added with the costs: the sixth column, so a rung stays one line. */
+html.present .full-ratio {
+  grid-column: 6;
+}
+html.present .full-name {
+  font-size: var(--step-0);
+}
+html.present .full-catches {
+  grid-column: 2;
+  font-size: var(--step--1);
+}
+html.present .full-when {
+  grid-column: 3;
+}
+html.present .full-cost {
+  grid-column: 4;
+}
+html.present .full-read {
+  grid-column: 5;
+}
+html.present .full-dot {
+  top: 0.8rem;
+}
+
+.pick-table tr.pick-ask td {
+  padding: var(--space-3);
+  background: var(--surface-2);
+  text-align: left;
+}
+.pick-table tr.pick-ask .predict {
+  position: sticky;
+  left: var(--space-3);
+  max-width: min(46rem, calc(100vw - 4rem));
+}
+.pick-note {
+  max-width: var(--measure);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.pick-cell {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 1px dashed var(--line-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent-strong);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.pick-cell:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pick-cell[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pick-wrong {
+  color: var(--bad);
+  font-weight: 700;
+}
+.pick-verdict {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pick-costlist {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+.pick-costlist ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-1) var(--space-5);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}

@@ -1,0 +1,19 @@
+---
+// The steps `pnpm check` runs, drawn left to right. Keep them in the order check/run.mjs runs them.
+import { inline } from "../lib/inline.ts"
+
+interface Props {
+  gates: ReadonlyArray<{ name: string; detail: string }>
+}
+
+const { gates } = Astro.props
+---
+<ol class="gates">
+  {gates.map((g, i) => (
+    <li class="gate">
+      <span class="gate-n" aria-hidden="true">{i + 1}</span>
+      <span class="gate-name" set:html={inline(g.name)} />
+      <span class="gate-detail" set:html={inline(g.detail)} />
+    </li>
+  ))}
+</ol>

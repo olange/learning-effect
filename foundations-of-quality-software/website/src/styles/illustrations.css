@@ -1,0 +1,71 @@
+/* Shared look for every inline SVG illustration: ink lines, one accent, nothing decorative. */
+.illo {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+/* A small label naming what a part of the scene is: a test level, a claim. */
+.illo-level {
+  fill: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+}
+.illo-line,
+.illo-thin,
+.illo-paper,
+.illo-ripple,
+.illo-badge {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.illo-thin {
+  stroke: var(--line-strong);
+}
+.illo-report {
+  fill: var(--surface);
+}
+.illo-paper {
+  fill: var(--surface);
+}
+.illo-bar {
+  stroke: var(--check);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.illo-bar-2 {
+  stroke: color-mix(in srgb, var(--check) 55%, var(--surface));
+}
+.illo-fill {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.illo-ripple {
+  stroke: var(--accent);
+  stroke-dasharray: 3 4;
+}
+/* A question mark drawn into the scene. Outline only, so it never looks like a button. */
+.illo-badge {
+  fill: var(--surface);
+  stroke: var(--ink-3);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+.illo-q {
+  fill: var(--ink-3);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.illo-wrong {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

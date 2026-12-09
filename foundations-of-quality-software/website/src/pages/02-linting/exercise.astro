@@ -1,0 +1,54 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import FourAfternoons from "../../components/illustrations/FourAfternoons.astro"
+import { section } from "../../data/sections.ts"
+import "../../styles/sections/02.css"
+
+const s = section("02")
+---
+<SectionLayout num="02" page="exercise" description="Linting exercise: code the compiler accepts, and four rules someone turned off.">
+  <ExerciseScreen
+    folder="02-linting"
+    minutes={s.minutes}
+    question="The Effect Language Service provides lint rules for mistakes that the type checker accepts. Here those rules run inside Oxlint, the linter the exercises use. Compare their findings with an AI review: do the rules detect mistakes more reliably, quickly, or cheaply?"
+    situation="Three people submit votes: one valid vote, one for a nonexistent option, and one after the poll closes. The phones, the database, the slides and the dashboard disagree about what happened. (The slides are what the presenter shows on the big screen, including live results; the dashboard is the organisers' list of problems such as refused votes.) The code passes strict type checking and the current lint configuration."
+    commands={[
+      { cmd: "pnpm start", does: "Simulates the three votes and shows each screen and stored result." },
+      { cmd: "pnpm lint", does: "Runs the type-aware linter with this exercise's rules." },
+      { cmd: "pnpm check", does: "Checks the exercise requirements." },
+    ]}
+    steps={[
+      "Someone turned four rules off in `.oxlintrc.json` to unblock a release. It is a hidden file: `ls -a` shows it. Turn the four rules back on.",
+      "Run `pnpm lint`, and fix what each rule names.",
+      "After lint passes, explain how each mistake affected the votes and displayed results. Connect each diagnostic with its user-visible consequence.",
+      "Then run `pnpm check`.",
+    ]}
+    rules={["Do not suppress a line.", "`effect-4.md`, in the workshop folder, lists the Effect 4 names the exercises use, such as `Effect.fn`, `Context.Reference`, `Effect.runFork` and `Effect.catchTags`."]}
+    gates={[
+      { name: "`tsc` in strict mode", detail: "The project typechecks." },
+      { name: "Every rule is on, and nothing is suppressed", detail: "No rule in `.oxlintrc.json` is turned down (set to `warn` or `off` instead of `error`), `src/vote.ts` has no comment that silences a diagnostic, and `pnpm lint` passes." },
+      { name: "The workshop's strict lint", detail: "The workshop's shared strict configuration, `.oxlintrc.json` in the workshop folder, passes on `src/`. (How to run it yourself is in \"Which tool is which\", beside the steps.)" },
+      { name: "Phones, database, slides and dashboard agree", detail: "The tests in `check/session.test.mjs` pass." },
+    ]}
+    testYourself={[
+      "Have an agent review `src/vote.ts` before you turn the rules back on, then compare.",
+      "To run the same comparison on the full server, run `pnpm trial lint` from the workshop folder. It copies the full polling server (about 4,500 lines) into your system's temporary folder, with bugs that lint rules detect inserted on purpose, and prints where the copy is. Ask your agent to review that copy in a fresh session, and write down what it reports, how long it took and what it cost; a review is one long agent session. Then run `pnpm trial lint --check`, which runs the strict type-aware lint on the same bugs in seconds, and compare.",
+    ]}
+  >
+    <figure slot="scene" class="ex-scene-fig">
+      <FourAfternoons />
+      <figcaption>What each screen claims after the three votes. Run <code>pnpm start</code> to see what the slide shows.</figcaption>
+    </figure>
+    <div slot="side" class="card ex-words">
+      <h3>Which tool is which</h3>
+      <ul>
+        <li><code>tsc</code>: the TypeScript 7.0.2 compiler. It checks the types.</li>
+        <li>Oxlint: the linter. It runs the rules and prints the messages. <code>pnpm lint</code> runs it with Effect's own rules (named <code>effecttsgo/…</code>) added.</li>
+      </ul>
+      <p class="ex-note">Why two TypeScript versions appear: Oxlint asks its own port of TypeScript 7.1 (<code>tsrs</code>) for the types its rules need, separately from tsc. Effect's rules come from the Effect Language Service, through the npm package <code>@effect/tsgo</code>.</p>
+      <p>Two configurations apply here: this exercise's own <code>.oxlintrc.json</code>, and the workshop's shared strict one, <code>.oxlintrc.json</code> in the workshop folder (also hidden; <code>../.oxlintrc.json</code> from here). To run the shared one yourself from this folder:</p>
+      <pre class="ex-snippet"><code>pnpm exec effect-tsgo oxlint --type-aware --disable-nested-config -c ../.oxlintrc.json src</code></pre>
+    </div>
+  </ExerciseScreen>
+</SectionLayout>

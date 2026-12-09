@@ -1,0 +1,30 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Debrief from "../../components/Debrief.astro"
+import RoomTally from "../../components/RoomTally.tsx"
+import { range, thousands, trials } from "../../data/trials.ts"
+import { url } from "../../lib/url.ts"
+
+const t = trials.types
+---
+<SectionLayout num="00" page="debrief" description="Type safety debrief.">
+  <Debrief
+    question="Did your agent find the id mix-ups (a poll id, a presenter token id or an option id passed where another belongs) by reading, and how long did it take?"
+    more={["Which of the mix-ups would have reached the closing report if `tsc` had not refused the call?"]}
+  >
+    <RoomTally
+      client:visible
+      id="00-types"
+      title="What the room's tables found, beside the compiler"
+      checkName="pnpm exec tsc"
+      reference={{ heading: "Opus on the full server (the opening's scoreboard)", href: url("/#scoreboard") }}
+      rows={[
+        { id: "found", label: "Tables whose agent found every id mix-up by reading the plain JavaScript", check: "every mix-up the types describe, on every run", placeholder: "for example, 3 of 8", measured: `${t.read.found.join(" and ")} of ${t.planted}, in ${t.read.found.length} reviews` },
+        { id: "claimed", label: "Tables whose agent called the code correct, or named a problem that was not there", check: "names only the calls the types refuse", placeholder: "for example, 2" },
+        { id: "minutes", label: "Typical time for one agent review", check: "seconds", placeholder: "for example, 2 min", measured: range(t.read.seconds, "s") },
+        { id: "tokens", label: "Typical model tokens for one agent review", check: "none", placeholder: "for example, 40k", measured: thousands(t.read.tokens) },
+      ]}
+      note="The right-hand column is the same comparison on the full polling server, from the opening page. Compare the spread in your room with it."
+    />
+  </Debrief>
+</SectionLayout>

@@ -1,0 +1,11 @@
+{
+  "attempts/attempt-1.patch": false,
+  "attempts/attempt-2.patch": true,
+  "attempts/attempt-3.patch": false,
+  "attempts/attempt-4.patch": false,
+  "check/held-out/attempt-5.patch": true,
+  "check/held-out/attempt-6.patch": false,
+  "check/held-out/attempt-7.patch": false,
+  "check/held-out/attempt-8.patch": false,
+  "check/held-out/attempt-9.patch": false
+}

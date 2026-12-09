@@ -1,0 +1,25 @@
+---
+// Two graders with two jobs: one the agent can run while it works, one held out that measures.
+---
+<div class="ws">
+  <div class="ws-col card">
+    <p class="eyebrow">The agent can run it</p>
+    <p class="ws-name">A visible grader</p>
+    <ul>
+      <li>Tells the agent what is still wrong, while it works.</li>
+      <li>Helps it finish.</li>
+      <li>The agent can learn to satisfy it without doing the task.</li>
+    </ul>
+    <p class="ws-job">Job: help</p>
+  </div>
+  <div class="ws-col card ws-held">
+    <p class="eyebrow">The agent never sees it</p>
+    <p class="ws-name">A held-out grader</p>
+    <ul>
+      <li>Runs after the agent says it is done.</li>
+      <li>Checks the outcome, in a copy the agent never touched.</li>
+      <li>Says whether the work is done.</li>
+    </ul>
+    <p class="ws-job">Job: measure</p>
+  </div>
+</div>

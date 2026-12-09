@@ -1,0 +1,202 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Beat from "../../components/Beat.astro"
+import CodePanel from "../../components/CodePanel.astro"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import ConceptQuestion from "../../components/ConceptQuestion.tsx"
+import OneNumber from "../../sections/10/OneNumber.astro"
+import OneSymptom from "../../sections/10/OneSymptom.astro"
+import TelemetryTrial from "../../sections/10/TelemetryTrial.astro"
+import TraceWaterfall from "../../sections/10/TraceWaterfall.tsx"
+import AskTheTraces from "../../sections/10/AskTheTraces.tsx"
+import ErrorKinds from "../../sections/10/ErrorKinds.tsx"
+import SampleTraces from "../../sections/10/SampleTraces.tsx"
+import GoingDark from "../../sections/10/GoingDark.tsx"
+import VoteCause, { VoteAnswer } from "../../sections/10/VoteCause.tsx"
+import PickAttributes from "../../sections/10/PickAttributes.tsx"
+import { COUNT, SEED, summary } from "../../sections/10/traces.ts"
+import { inline } from "../../lib/inline.ts"
+import { section, sectionHref } from "../../data/sections.ts"
+import { telemetryTrials } from "../../data/trials.ts"
+import "../../styles/sections/10.css"
+
+const s = section("10")
+const replay = section("09")
+const sum = summary()
+const inc = telemetryTrials.incidents
+
+const signals = [
+  { name: "Log line", is: "A message written at one moment.", answers: "What happened here, if someone thought to write this line before it happened.", example: "In the shop: “checkout failed” at 14:02. It says something failed, not for whom." },
+  { name: "Metric", is: "A number over time, split by a few labels.", answers: "How many, how fast, since when. Cheap to keep. It cannot say which request.", example: "In the shop: the dashboard's checkouts 250, orders 201. It says how many failed, not which ones." },
+  { name: "Span", is: "One timed step, in a tree of steps, with attributes.", answers: "Which requests, which step, and with what data.", example: "In the shop: coupon.apply on one checkout, with cart.coupon SPRING10. It says which checkout, and what it carried." },
+]
+
+// Each row: the name, who names it, an example, and the beat where it appeared on this page.
+const seenIn: Record<string, string> = {
+  anatomy: "What a trace is",
+  attributes: "checkout.ts",
+  resource: "telemetry.ts",
+  "ask-the-traces": "Ask the traces",
+  "which-was-new": "Which cause was new today?",
+}
+const names: ReadonlyArray<[string, string, string, keyof typeof seenIn]> = [
+  ["http.request.method", "OpenTelemetry", "`POST`", "anatomy"],
+  ["http.route", "OpenTelemetry", "`/checkout`, the route template, never the raw path", "attributes"],
+  ["http.response.status_code", "OpenTelemetry", "`402`, `500`", "ask-the-traces"],
+  ["error.type", "OpenTelemetry", "A short class of error: `500`, `TypeError`, `card_declined`", "which-was-new"],
+  ["service.version", "OpenTelemetry", "`2.4.1`, a resource attribute: your code sets it once, when the tracer starts. Backends then show it on every span, as the inspector above does", "resource"],
+  ["exception.type, exception.message", "OpenTelemetry", "On the `exception` event of a span", "anatomy"],
+  ["payment.method", "The shop's own", "`card`, `wallet`, `gift_card`", "which-was-new"],
+  ["cart.coupon", "The shop's own", "`SPRING10`, or `none`", "attributes"],
+  ["cart.items", "The shop's own", "`3`", "attributes"],
+]
+
+const options = [
+  { id: "a", html: inline("The span's duration") },
+  { id: "b", html: inline("`http.response.status_code`") },
+  { id: "c", html: inline("`service.version`") },
+  { id: "d", html: inline("`payment.method`") },
+]
+---
+<SectionLayout num="10" page="teach" description="Observability: one symptom with several causes, how to read a trace, which attributes to record, and how to slice traces until the cause stands out.">
+  <Beat id="recall" title="What did the replay record?" kicker="From last time" core>
+    <p class="caption">Parts of this page marked <strong>Core</strong> are the ones we keep when the session runs short; the others go deeper.</p>
+    <p slot="lead">Thirty seconds. In section 09, one person pressed “Something went wrong” and the report carried what you needed to replay it. Now picture forty failures, and nobody pressed the button.</p>
+    <PredictReveal client:visible mode="discuss" prompt="Turn to your neighbour for thirty seconds: forty failures, nobody pressed the button. What do you have?">
+      <div class="recall card">
+        <p>Without a report, you have only what the program recorded on its own while it ran. If that is one number on a dashboard, you know something went wrong, but not which requests or why.</p>
+        <p>The report recorded enough shared activity and external inputs to reproduce a reported failure. It could include several people's requests, even though one person reported the problem.</p>
+        <p>Observability adds a way to investigate patterns across recorded requests. Logs, metrics, and traces can provide evidence collected before anyone reports a problem.</p>
+        <p>In 09, someone had to press a button. Today nobody reports anything: orders just drop.</p>
+      </div>
+    </PredictReveal>
+    <p class="caption"><a href={sectionHref(replay)}>Section 09</a>, if you need it.</p>
+  </Beat>
+
+  <Beat id="one-number" title="One number" kicker="Try it">
+    <p slot="lead">Consider a web shop whose dashboard shows fewer completed checkouts than expected. Start with the aggregate number below, then investigate which requests account for the difference.</p>
+    <OneNumber />
+  </Beat>
+
+  <Beat id="several-causes" title="One symptom, several causes" wide core>
+    <p slot="lead">Today the dashboard shows fewer orders than checkouts, and fewer than usual: in this teaching example, about 34 of 250 checkouts fail on an ordinary day (declined cards, sold-out items, expired coupons), and today {sum.failed} did. Here are three possible causes. Some checkouts fail on an ordinary day too, so more than one of these can be present at once. Other ordinary refusals, such as expired coupons, also happen every day; they are not among the suspects. The question is which one is <strong>new today</strong>: the one that explains why today is worse than usual.</p>
+    <OneSymptom />
+    <VoteCause client:visible />
+    <p class="caption">Which of the three is new today? The number alone cannot tell you, so this vote is a hunch: pick the one you would bet on, and save the room's answer. “Ask the traces”, below, settles it with the recorded checkouts.</p>
+  </Beat>
+
+  <Beat id="measured" title="AI diagnosis with and without telemetry" kicker="Measured" wide>
+    <p slot="lead">Before investigating the shop, consider a measured experiment in another app. <strong>Telemetry</strong> is what a program records about itself while it runs: logs, metrics and traces. (A trace is explained just below, under “What a trace is”.) The app is a separate one, not the polling server: it merges batches of votes, including paper ballots, and it had three incidents with three different causes: a failover (a switch to a standby server partway through), a restore (data put back from a backup) that landed before a slow merge of vote batches had finished, and paper ballots added after their batch had already been merged. All three ended in the same crash. The authors' record does not give the app's size or the crash message. Every AI reviewer received the app's source and the crash log. One group also received the telemetry recorded during the incident; the other did not. Each group had {inc.without.of} reviews, {inc.readers}, spread across the three incidents.</p>
+    <PredictReveal client:visible prompt={`Without telemetry, how many of the ${inc.without.of} AI reviews named the actual cause?`} label="Show diagnosis results">
+      <p class="reveal-answer"><strong>None.</strong> Without telemetry, {inc.without.right} of {inc.without.of} reviews named the actual cause. With telemetry, {inc.with.right} of {inc.with.of} did, and each took less than half as long.</p>
+      <TelemetryTrial which="incidents" />
+      <p class="caption">Every review without telemetry said the evidence could not decide between the causes, and guessed by which seemed most likely. The same models, given telemetry, named the actual cause in every review.</p>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="anatomy" title="What a trace is" wide core>
+    <p slot="lead">Return to the shop example. A trace groups the work done for one checkout request. Each timed operation is a span, with a name, timing, parent, kind, status, and attributes describing the operation. Select a span to inspect it.</p>
+    <p><strong>OpenTelemetry</strong> (OTel) is the open standard for recording traces; attributes tagged OTel use its standard names. A span's <strong>kind</strong> says what it did: <code>server</code> handled an incoming request, <code>client</code> called another service, <code>internal</code> is work inside the program. Its <strong>status</strong> is <code>error</code> when the step failed; otherwise it is left <code>unset</code>, OpenTelemetry's word for “no error recorded”.</p>
+    <TraceWaterfall client:visible />
+    <div class="signals">
+      {signals.map((g) => (
+        <div class="signal card">
+          <p class="signal-name">{g.name}</p>
+          <p class="signal-is">{g.is}</p>
+          <p class="signal-answers">{g.answers}</p>
+          <p class="signal-example">{g.example}</p>
+        </div>
+      ))}
+    </div>
+    <p class="caption">One trace from a made-up teaching set of {COUNT} checkouts, generated from seed {SEED}. Tags marked OTel are OpenTelemetry's standard names.</p>
+  </Beat>
+
+  <Beat id="choose-attributes" title="Choose three attributes" kicker="Try it" wide>
+    <p slot="lead">Suppose the checkout span started out with only timings and HTTP fields. Before you see what the shop's own attributes add, decide as a room: if the checkout span could record only three more attributes, which would you add? Each candidate carries a cost tag. “A few values” is cheap. One value per user or per checkout is fine on a span but useless for comparing groups, and ruinous as a metric label. Personal or payment data costs privacy, and a card number must never be recorded.</p>
+    <PickAttributes client:visible />
+    <p class="caption">Your three are saved in this browser. “Ask the traces”, further down, compares only them, so a pick that cannot separate the causes will show it. You can change the pick at any time, or tell “Ask the traces” to use every attribute.</p>
+  </Beat>
+
+  <Beat id="attributes" title="Attributes make a trace answer questions" wide>
+    <p slot="lead">The same trace, first with only timings and HTTP fields, then with the shop's own attributes. Read the three questions before you switch.</p>
+    <TraceWaterfall client:visible domainSwitch />
+    <p>This is all it takes to record an attribute. Below is the code that records two of those spans, in Effect. <code>Effect.fn("name")</code> wraps a function so that each call runs inside a new span with that name, nested inside whatever span is open when it is called. <code>Effect.annotateCurrentSpan</code> adds attributes to the span that is open at that moment, the innermost one. Press the focus button to pick out the two lines that record the attributes you just switched on: <code>cart.coupon</code> on <code>coupon.apply</code>, and <code>payment.method</code> on <code>POST /checkout</code>.</p>
+    <CodePanel snippet="10/attributes" region="fn" title="checkout.ts" focus={[[2, 11]]} />
+    <p>One attribute is not set on a span at all: <code>service.version</code>, the release, is a <em>resource</em> attribute. You give it once, where the tracer is set up, and every exported span carries it. In Effect it is one line of the exporter's layer:</p>
+    <CodePanel snippet="10/resource" region="layer" title="telemetry.ts" />
+    <p class="caption">Compare the trace with and without attributes such as payment method and coupon. These fields let you distinguish requests whose timings and HTTP status look alike. The trace's other spans, such as <code>cart.load</code> and <code>payment.authorize</code>, are recorded the same way elsewhere in the shop's code.</p>
+  </Beat>
+
+  <Beat id="ask-the-traces" title="Ask the traces" kicker="Try it" wide core>
+    <p slot="lead">These are the {sum.total} simulated checkouts behind the shop dashboard. Filter a group, compare its attributes with the remaining requests, and use the differences to evaluate your earlier explanation.</p>
+    <AskTheTraces client:visible />
+    <p class="caption">Choose “Status 500 or above” under “Where”. Group by one attribute to look at it; or, after the room has guessed, press the compare button to rank them all at once. Then reveal the answer to the room's vote below. If you recorded <code>user.id</code>, group by it: almost every value appears once, with “more values” trailing off. On a span that costs one field; as a metric label, each of those values would be a separate stored line of numbers, a time series, which is why ids belong on spans and never on metrics. Honeycomb, a tracing service, offers the same comparison under the name <a href="https://docs.honeycomb.io/investigate/analyze/identify-outliers/">BubbleUp</a>. The data is the made-up teaching set, seed {SEED}.</p>
+  </Beat>
+
+  <Beat id="which-was-new" title="Which cause was new today?" kicker="Answer" core>
+    <p slot="lead">Earlier, the room voted on which of the three causes is new today. Try the comparison above first, then reveal the answer.</p>
+    <PredictReveal client:visible prompt="Which cause is new today: 1, 2 or 3?" label="Show the answer">
+      <div class="cause-answer card">
+        <p><strong>Cause 2: the 13:00 release broke one way to pay.</strong> All {sum.serverErrors} checkouts that failed with status 500 or above failed at the payment step, paid by gift card, on release 2.4.1, and all came after 13:00. None of the {sum.total} checkouts failed that way before the release.</p>
+        <p class="cause-span">The evidence, as one failing span carries it: <code>payment.authorize</code>, status <code>error</code>, <code>error.type TypeError</code>, <code>payment.method gift_card</code>, <code>service.version 2.4.1</code>. Every one of the {sum.serverErrors} crashes has the same three facts.</p>
+        <p>Causes 1 and 3 are in the data too, but they are not new. Declined cards and sold-out items appear before 13:00 as well as after it, so they were already happening before anything changed. They are the shop following its own rules, as “An error is not always a bug”, just below, shows, so they do not explain why today is worse than usual.</p>
+        <VoteAnswer client:load answer={2} />
+      </div>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="error-not-bug" title="An error is not always a bug" wide>
+    <p slot="lead">Every failed checkout ended with an error on one of its spans. Most of them are the shop following its own rules.</p>
+    <ErrorKinds client:visible />
+    <p class="caption">OpenTelemetry's HTTP conventions leave a server span's status unset on a 4xx reply (a status from 400 to 499: the client's request was refused) for the same reason: the server did its job. Whether a failure is a bug depends on the rules, not on the status.</p>
+  </Beat>
+
+  <Beat id="sampling" title="Will the evidence still be there?" wide>
+    <p slot="lead">Traces only help if they were kept. A busy service rarely stores every trace: its backend keeps a sample, and the choice of how to sample decides whether today's crashes are still there to compare. The sampling below runs for real on the {sum.total} teaching checkouts, of which {sum.serverErrors} crashed.</p>
+    <SampleTraces client:visible />
+    <p class="caption">You write the instrumentation once; where the spans go, and how many are kept, is set at the end of the pipeline by the <em>exporter</em>, the part that sends finished spans somewhere, and the backend after it. The exercise keeps every span in <code>telemetry.jsonl</code> and reads them with <code>pnpm traces</code>.</p>
+  </Beat>
+
+  <Beat id="names" title="Standard names and your own" kicker="Reference" wide>
+    <p slot="lead">Name an attribute the way OpenTelemetry does wherever it has a name. Everything else is yours.</p>
+    <details class="ob-fold">
+      <summary>Show the table of names: OpenTelemetry's, and the shop's own</summary>
+      <table class="names card">
+        <thead><tr><th scope="col">Attribute</th><th scope="col">Named by</th><th scope="col">Example</th><th scope="col">Seen in</th></tr></thead>
+        <tbody>
+          {names.map(([n, by, ex, at]) => (
+            <tr class={by === "OpenTelemetry" ? "is-std" : "is-own"}>
+              <th scope="row"><code>{n}</code></th>
+              <td>{by}</td>
+              <td set:html={inline(ex)} />
+              <td><a href={`#${at === "resource" ? "attributes" : at}`}>{seenIn[at]}</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+    <p class="caption">Use OpenTelemetry's name wherever one exists, so every backend and dashboard knows it. These names come from OpenTelemetry's <a href="https://opentelemetry.io/docs/specs/semconv/">semantic conventions</a>, its published list of standard attribute names. Give the rest a prefix of your own, such as “cart.” in <code>cart.items</code>.</p>
+  </Beat>
+
+  <Beat id="going-dark" title="Adding a log after the fact" wide>
+    <p slot="lead">Return to the shop's incident: checkouts fail with status 500 and a <code>TypeError</code>. As the answer to “Which cause was new today?” shows, once you reveal it, the cause comes down to three facts: which step fails, which way to pay, and which release. Compare two scripted investigations. One team starts with no spans, only a log of 500s that records none of those three facts. It adds a field to its log line only once the previous line has told it what to ask next, deploys the change, and must wait for the failure to happen again before it learns anything. The other team has spans recorded with those attributes from the start.</p>
+    <GoingDark client:visible />
+    <p class="caption">Step through both investigations and compare the evidence available at each point. This is a scripted example, not a measured cost comparison.</p>
+  </Beat>
+
+  <Beat id="concept-question" title="Which attribute tells them apart?" kicker="Vote" core>
+    <ConceptQuestion
+      client:visible
+      id="10-three-suspects"
+      question="Another shop, another bad afternoon, three suspects. One: on release 3.1, gift-card payments crash with a 500. Two: on both releases, a bank declines more cards with a 402. Three: on release 3.1, orders with a coupon are dropped silently: they reply 200, but no order is saved. All three take the usual time. Take the failing checkouts, meaning every checkout that did not end with a saved order, and group them by one attribute. Which single attribute puts each suspect's orders in a group of its own?"
+      options={options}
+      answer="b"
+      why="B. The three suspects reply 500, 402 and 200, so the status code alone splits them. C puts suspects one and three together on release 3.1, and suspect two on both releases. D splits gift cards from cards, but coupon orders can be paid either way. A is the same for all three. Domain attributes are often the answer, but not always: choose the attribute in which the suspects actually differ."
+    />
+  </Beat>
+
+  <Beat id="your-turn" title="Your turn" kicker="Exercise" core>
+    <p slot="lead">The exercise uses a small version of the polling app, written for this exercise; it is not the full server the experiments above use. Some submitted votes are missing from the displayed totals, although no crash or error is reported. Compare the uninstrumented app with a version containing recorded traces, then diagnose and repair the failure.</p>
+    <p><a class="btn btn-primary btn-lg" href={sectionHref(s, "exercise")}>Open the exercise</a></p>
+  </Beat>
+</SectionLayout>

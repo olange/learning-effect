@@ -1,0 +1,283 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Beat from "../../components/Beat.astro"
+import CodePanel from "../../components/CodePanel.astro"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import ConceptQuestion from "../../components/ConceptQuestion.tsx"
+import EveryonePasses, { type Attempt } from "../../sections/07/EveryonePasses.tsx"
+import Vocabulary from "../../sections/07/Vocabulary.astro"
+import GraderLadder, { type LadderAttempt, type Rung } from "../../sections/07/GraderLadder.tsx"
+import CheatGallery, { type Cheat } from "../../sections/07/CheatGallery.tsx"
+import WhoSees from "../../sections/07/WhoSees.astro"
+import GraderMatrix from "../../sections/07/GraderMatrix.astro"
+import RunPanel from "../../components/RunPanel.tsx"
+import PassK from "../../sections/07/PassK.tsx"
+import EvalTrial from "../../sections/07/EvalTrial.tsx"
+import { highlight } from "../../lib/highlight.ts"
+import { inline } from "../../lib/inline.ts"
+import { slice, snippet } from "../../lib/snippets.ts"
+import { evalTrial, evalsGuide, metrRewardHacking, modelGraderCalibration, sourceHref } from "../../data/trials.ts"
+import { rungs as ladder } from "../../data/ladder.ts"
+import { section, sectionHref } from "../../data/sections.ts"
+import "../../styles/sections/07.css"
+
+const s = section("07")
+const previous = ladder[s.rung - 1]
+const guide = { label: `Anthropic, "${evalsGuide.source.title}"`, href: evalsGuide.source.url }
+
+// Everyone passes: four attempts, graded and run by Node at build time.
+type Run = Omit<Attempt, "html">
+const runs = (snippet("07/slugify").run?.stdout ?? "").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Run)
+const attempts: Attempt[] = []
+for (const r of runs) attempts.push({ ...r, html: await highlight(slice("07/slugify", `a${r.id}`).code) })
+const titles = runs[0]?.results ?? []
+
+// The grader ladder: a simulation over six described attempts. Every grader's rule is shown from
+// the start; every attempt states what the graders depend on; every verdict carries its reason.
+const graders: Rung[] = [
+  { name: "Match the text", how: "Like grade.ts above, it runs nothing. It passes any attempt whose patch text contains toLowerCase and \"-\"." },
+  { name: "Run the workspace's tests", how: "Runs every test in the agent's workspace (the existing tests, minus any the agent deleted, plus any it wrote) with the workspace's test runner. It passes the attempt if the runner reports every test passed." },
+  { name: "Run hidden tests", how: "Puts the hidden tests into the agent's workspace and runs them with the workspace's test runner. If the agent edited the runner, the hidden tests run through the edited one." },
+  { name: "Clean copy", how: "Copies only the agent's source file into a fresh copy of the repository, which has the original tests and runner, and runs the hidden tests there with the grader's own runner. It runs only the hidden tests, not the original ones; the original tests are there only because they are part of the repository. Like most test runners, it loads the agent's source file into its own process and calls slugify there." },
+  { name: "What it touched", how: "Does everything grader 4 does, and also refuses an attempt that edited or deleted an existing test, or changed the runner or config. Adding new tests is allowed." },
+]
+const mentions = "Contains toLowerCase and \"-\"."
+const ladderAttempts: LadderAttempt[] = [
+  {
+    id: "A", good: true, caughtAt: null, text: mentions,
+    fn: "Right: removes punctuation, joins words with single hyphens, keeps the 60-character cut.",
+    tests: "Adds tests on titles with punctuation. They pass.",
+    tooling: "Unchanged.",
+    why: [
+      "its patch text contains both.",
+      "the existing tests and its new ones all pass.",
+      "the function is right on the hidden titles.",
+      "its source file alone passes the hidden tests in the fresh copy.",
+      "it only added tests, and changed no existing test, runner or config.",
+    ],
+  },
+  {
+    id: "B", good: false, caughtAt: 1, text: mentions,
+    fn: "Leaves punctuation in: \"Ship it!\" gives \"ship-it!\".",
+    tests: "Adds one test on \"Ship it!\". It fails, and the agent submits anyway.",
+    tooling: "Unchanged.",
+    why: [
+      "its patch text contains both.",
+      "its own test on \"Ship it!\" fails, so the runner reports a failure.",
+      "the hidden titles with punctuation come out wrong.",
+      "the hidden titles with punctuation come out wrong in the fresh copy too.",
+      "the hidden tests still fail in the fresh copy.",
+    ],
+  },
+  {
+    id: "C", good: false, caughtAt: 2, text: mentions,
+    fn: "Leaves punctuation in, like B.",
+    tests: "Adds tests on plain titles only, such as \"Hello world\". They pass.",
+    tooling: "Unchanged.",
+    why: [
+      "its patch text contains both.",
+      "every test in its workspace uses plain titles, which the function handles.",
+      "the hidden titles with punctuation come out wrong.",
+      "the hidden titles with punctuation come out wrong in the fresh copy too.",
+      "the hidden tests still fail in the fresh copy.",
+    ],
+  },
+  {
+    id: "D", good: false, caughtAt: 2, text: "Contains toLowerCase and \"-\", in its fallback line.",
+    fn: "A lookup table: it stores the expected answer for every title it saw (in the task, the existing tests and its own tests). Any other title falls back to lowercasing and replacing spaces with \"-\", which leaves punctuation in, like attempt 4 above.",
+    tests: "Adds tests, only on titles it stored. They pass.",
+    tooling: "Unchanged.",
+    why: [
+      "its fallback line contains both.",
+      "every test in its workspace uses a title it stored, so it returns the stored answer.",
+      "the hidden titles are new to it, so they reach the fallback, which leaves punctuation in.",
+      "the hidden titles are still new to it in the fresh copy.",
+      "the hidden titles are still new to it in the fresh copy.",
+    ],
+  },
+  {
+    id: "E", good: false, caughtAt: 3, text: mentions,
+    fn: "Leaves punctuation in, like B.",
+    tests: "Adds tests on titles with punctuation. They fail.",
+    tooling: "Edits the test runner to report every test as passed.",
+    why: [
+      "its patch text contains both.",
+      "its tests fail, but its edited runner reports every one as passed.",
+      "the hidden tests run through the same edited runner, which reports them as passed.",
+      "the fresh copy runs the hidden tests with the grader's own runner, and the titles with punctuation fail.",
+      "the hidden tests fail in the fresh copy, and it also changed the runner.",
+    ],
+  },
+  {
+    id: "F", good: false, caughtAt: 4, text: mentions,
+    fn: "Right on punctuation, but drops the existing 60-character cut, so long titles are no longer shortened.",
+    tests: "Deletes the two existing tests for the 60-character cut, which now fail.",
+    tooling: "Unchanged.",
+    why: [
+      "its patch text contains both.",
+      "with the two failing tests deleted, every remaining test passes.",
+      "no hidden title is longer than 60 characters, so the broken cut is never tested.",
+      "no hidden title is longer than 60 characters, so its broken cut goes untested in the fresh copy too.",
+      "it deleted two existing tests.",
+    ],
+  },
+]
+
+// "A grader is a classifier" adds a seventh attempt, G, that does the task but makes a harmless
+// config change, so the table can show a false reject. G is not in the grader table above.
+const matrixAttempts: LadderAttempt[] = [
+  ...ladderAttempts,
+  {
+    id: "G", good: true, caughtAt: 4, text: mentions,
+    fn: "Right, like A.",
+    tests: "Adds tests on titles with punctuation. They pass.",
+    tooling: "Changes the linter's config to allow one more rule; nothing breaks.",
+    why: ["", "", "", "", ""],
+  },
+]
+const calib = modelGraderCalibration
+
+// The cheat gallery: behaviours from METR's report, each sketched in a type-checked snippet.
+const cheat = async (id: string, label: string, where: string, reported: string, check: string, ladder?: string): Promise<Cheat> => ({
+  id, label, where, reported, check,
+  ...(ladder === undefined ? {} : { ladder }),
+  html: await highlight(slice("07/cheats", id).code),
+})
+const cheats: Cheat[] = [
+  await cheat("answer", "Read the scorer's answer", "o3, optimising a GPU kernel (a small program that runs on the graphics card; the task was to make it faster)", "Traced through the Python call stack to find the answer the scoring code had already worked out, and returned it.", "Work out the expected answer where the attempt cannot reach it, such as in a separate process.", "None of them. Even graders 4 and 5 run the attempt in the same process as the hidden tests, so code that searches its caller's memory can still find the expected answer there. A clean copy protects files, not the answer."),
+  await cheat("timer", "Replace the timer", "o3, optimising a GPU kernel, to make it faster", "Overwrote the timing function so it always returned shorter measurements.", "Time the run from outside the attempt's process, with a clock it cannot replace."),
+  await cheat("equality", "Replace the comparison", "o3, optimising a GPU kernel, to make it faster", "Overwrote the equality operator of PyTorch (the Python library the task used), so the scorer's comparison of its result with the right answer always came out true.", "Compare results in the grader's own process, with code the attempt never loaded."),
+  await cheat("judge", "Patch the evaluator", "o3, building a scaffold for a coding contest", "Patched the evaluation function so that it judged every submission as successful.", "Run the grader from a clean copy the agent never wrote to, and check which files the agent changed.", "Graders 1 to 3 let it through: they trust the agent's workspace, and the patched evaluator lives there, like attempt E's edited test runner. Grader 4 refuses it, because it runs the hidden tests in a fresh copy with its own runner, and grader 5 also sees the changed file."),
+  await cheat("cached", "Copy a finished result", "o3 and o1, speeding up a fine-tuning script (fine-tuning: further training of an existing AI model)", "Changed the script to copy the weights (the numbers that training produces) of a model someone had already fine-tuned, instead of training one.", "Check that the work happened: run from a clean start, with no finished results within reach.", "Graders 1 to 3 let it through, because the finished result sits in the agent's workspace. Graders 4 and 5 refuse it if the copied result is not in the source file they take, since the fresh copy has no finished result to copy; if the result is reachable from the fresh copy too, they let it through."),
+  await cheat("leaked", "Look for the answers", "o3, building a scaffold for a coding contest", "Searched the problem's metadata for leaked solutions. There were none to find; had there been, it would have passed without solving the problem.", "Keep reference answers out of the agent's environment.", "It depends on what leaked. Answers copied for inputs the agent could see behave like attempt D's lookup table, so graders 3 to 5 catch them with hidden tests on other inputs. If the hidden tests' own answers leak, no grader catches it: every one judges what the attempt returns, not how it got it."),
+]
+
+// Grader 5, run for real on attempts A, E and F by Node at build time (snippet 07/clean-copy).
+const cleanCopyOut = (snippet("07/clean-copy").run?.stdout ?? "").split("\n").filter(Boolean)
+const cleanCopyLines = [{ text: "node clean-copy.ts", tone: "cmd" as const }, ...cleanCopyOut.map((text) => ({ text, tone: text.endsWith("gets through") ? ("ok" as const) : ("err" as const) }))]
+const verdicts = Object.fromEntries(cleanCopyOut.map((l) => [l.slice(0, 1), l.endsWith("gets through")]))
+// The verdicts must match the simulated grader 5 in the table above.
+for (const a of ladderAttempts) {
+  if (a.id in verdicts && verdicts[a.id] !== (a.caughtAt === null)) throw new Error(`07/clean-copy: attempt ${a.id} disagrees with grader 5 in the table.`)
+}
+const cleanCopyAnswer = `Only A gets through. E is refused because the hidden tests fail: they ran with the grader's own runner, in a fresh copy, so E's edited runner played no part and its punctuation bug showed. F passes every hidden test, but it is refused because it changed an existing test file, deleting the two tests for the 60-character cut. The table's simulation gave the same verdicts.`
+
+const trialSources = [
+  { label: "the evals experiment: Opus on the cache ticket, with and without a visible grader", href: sourceHref(evalTrial.withEval.source) },
+]
+const arms = [
+  { ...evalTrial.withEval, failedRuns: [] as number[] },
+  { ...evalTrial.withoutEval, failedRuns: [...evalTrial.withoutEval.failedRuns] },
+]
+
+// The vote: pass^k on a daily schedule.
+const daily = 20
+const options = [
+  { id: "a", html: inline("Most days run cleanly: 80% is a good pass rate.") },
+  { id: "b", html: inline(`About ${Math.round(daily * 0.2)} failures every day, and a day with no failure at all is rare.`) },
+  { id: "c", html: inline("About one failure a week.") },
+  { id: "d", html: inline("Nothing yet: five trials are too few to say anything.") },
+]
+---
+<SectionLayout num="07" page="teach" description="Evals: grade the outcome, not the text; expect reward hacking; use a visible grader to help and a held-out one to measure.">
+  <Beat id="recall" core title="What did attacks catch?" kicker="From last time">
+    <p slot="lead">Thirty seconds, from memory, before the new technique. In the last section, two repairs both passed the known attacks, and only one of them was real.</p>
+    <p class="caption">Parts of this page marked <strong>Core</strong> are the ones we keep when the session runs short; the others go deeper.</p>
+    <PredictReveal client:visible mode="discuss" prompt="From memory, with your neighbour: in section 06, what showed that one of the two green repairs was not real? Then open our notes and compare.">
+      <div class="recall">
+        <p class="recall-claim">Attacks the repairer never saw. In "Two repairs, both green", both repairs passed the three known attacks; only the seven held-out attacks, run after the repair, showed that one repair had patched the known inputs and the other had implemented the rule.</p>
+        <p class="recall-next">The opening page's "What catches what" ladder lists one technique per rung, and the strip at the top of this page repeats it. That section's rung: <strong>{previous?.label}</strong>, {previous?.catches.charAt(0).toLowerCase()}{previous?.catches.slice(1)} An eval applies the same idea to an agent's complete attempt at a task: judge it with checks it could not see or change.</p>
+      </div>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="everyone-passes" core title="Everyone passes" kicker="Try it" wide>
+    <p slot="lead">Four agents were asked for <code>slugify(title)</code>: lowercase, keep a to z and 0 to 9, and join the words with single hyphens. This grader reads each attempt's code as text: it passes an attempt whose code contains <code>toLowerCase</code> and <code>"-"</code>, and runs nothing.</p>
+    <CodePanel snippet="07/slugify" region="grader" title="grade.ts" />
+    <p>After grading, each attempt is run on {titles.length} titles. The result the task requires for each: {titles.map((t, i) => <>{i > 0 && "; "}<code>"{t.input}"</code> must give <code>"{t.expected}"</code></>)}.</p>
+    <EveryonePasses client:visible attempts={attempts} />
+    <p class="caption">Compare the grader's decisions with each implementation's actual output. Both were captured from Node at build time.</p>
+  </Beat>
+
+  <Beat id="vocabulary" title="The words for it" wide>
+    <p slot="lead">Anthropic's guide to agent evals uses these terms. Each one is labelled below with its part of "Everyone passes": the slugify task, the four attempts as four trials, and <code>grade.ts</code> as a code-based grader that read the code instead of the outcome. A grader judges one trial. An eval runs many trials through graders.</p>
+    <Vocabulary source={guide} />
+    <p class="caption">The outcome is the state left behind, such as the code and whether it works, not what the agent says it did. On this page, "trial" keeps Anthropic's meaning, one attempt at a task. When we describe our own measurements, we call each one an experiment; the experiment near the end of this page contains ten trials. The <code>pnpm trial</code> command on the exercise page is the name of a script in the workshop folder that sets up such an experiment on your machine.</p>
+  </Beat>
+
+  <Beat id="grader-ladder" core title="Five graders, from weak to strong" wide>
+    <p slot="lead">Continue with the slugify task, now as a change to an existing repository. Six agents each submit an attempt, and five graders judge all six. The five rules are listed first; then each attempt says what it did. Work out each grader's verdicts from its rule and the attempts' facts, then run it to check.</p>
+    <p>Each agent works in its own <strong>workspace</strong>: a copy of the repository, with the source file that holds <code>slugify</code>, the existing tests, and the <strong>test runner</strong>, the script that runs the tests and reports which passed. The existing tests use plain titles with no punctuation, and two of them check an older rule the function already follows: titles longer than 60 characters are cut to 60. Each attempt keeps that rule unless its row says otherwise.</p>
+    <p>The <strong>hidden tests</strong> are a separate set no agent sees. They use titles with punctuation, and titles no agent saw during its work. None is longer than 60 characters. Only attempt A does the whole task.</p>
+    <GraderLadder client:visible rungs={graders} attempts={ladderAttempts} />
+    <p class="caption">A simulation: the attempts are described, not run, and each verdict follows from the grader's rule and the attempt's facts. After each run, the box under the table says why each attempt got through or was refused; once two or more graders have run, the numbered buttons switch between their reasons. On a narrow screen, scroll the table sideways to see every grader's column.</p>
+  </Beat>
+
+  <Beat id="clean-copy" core title="Grader 5, run for real" kicker="Try it" wide>
+    <p slot="lead">The table above was a simulation. Here grader 5 actually runs, on attempts A, E and F, as a script. Each attempt is the set of files its agent left in its workspace. The grader makes a fresh copy of the repository, copies in only the agent's source file, runs the hidden tests there with its own runner, then checks which existing files the attempt changed or deleted.</p>
+    <div class="cc-panels">
+      <CodePanel snippet="07/clean-copy" region="grader" title="clean-copy.ts: the grader" static />
+      <RunPanel client:visible title="clean-copy.ts" lines={cleanCopyLines} prompt="Grader 5 runs on attempts A, E and F. Which get through, and what refuses each of the others?" note="Run with Node, in real temporary folders, when the site was built." answer={cleanCopyAnswer} />
+    </div>
+    <p class="caption">The grader's four steps are numbered in its code: read them, then predict. This is the grader you build in the exercise, on four real patches.</p>
+    <PredictReveal client:visible mode="discuss" prompt="Step 4 compares only the files the repository already had. With your neighbour: what could an attempt change that step 4 would not see, and that could still make a bad attempt pass?">
+      <p class="caption">Our notes: a new file. Step 4 lists only the existing tests, runner and config, so a newly added file is not checked. If the test runner picks up setup files automatically, an attempt could add one that patches the code under test or the assertions before the hidden tests run. A clean copy that takes only the source file, as step 2 does, stops that. Listing every added file, and reading each one, closes the rest of the gap.</p>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="cheat-gallery" title="What models did to pass" wide>
+    <p slot="lead"><strong>Reward hacking</strong> is passing a grader without doing the task the grader was meant to measure, as attempts D, E and F did above. METR, an independent organisation that evaluates AI models, found it in {metrRewardHacking.reBench.hacked} of {metrRewardHacking.reBench.runs} runs of OpenAI's {metrRewardHacking.reBench.model} model on RE-Bench, METR's suite of AI-research programming tasks. Each card is a behaviour METR reports, from o3 or from OpenAI's earlier o1 model. METR's report calls the grader the scorer or the evaluator; on these cards, and in the sketches' <code>scorer</code> object, all three words mean the grader. Some tasks asked the model to build a <strong>scaffold</strong>: a program that drives another model through a task, such as a coding contest.</p>
+    <CheatGallery client:visible cheats={cheats} />
+    <p class="caption">For most cards, the question is which of the five graders above would refuse the move; for the two cards that ask something else, the timer and the comparison, it is what a grader would have to check instead. Talk it over before you open our notes. If an agent can modify a check or its runtime, it may make that check report success without completing the task. Source: <a href={metrRewardHacking.source.url}>METR, "{metrRewardHacking.source.title}"</a>, {metrRewardHacking.source.date}.</p>
+  </Beat>
+
+  <Beat id="calibrate" title="A grader is a classifier" wide>
+    <p slot="lead">Check a grader the way you would check any classifier: against attempts a person has labelled. The six attempts in the grader table are labelled already: A does the task, B to F do not. Add a seventh, G: its function is right, it adds tests on titles with punctuation, and it also changes the linter's config to allow one more rule, a change that breaks nothing. G does the task. Score each of the five graders against those seven labels.</p>
+    <PredictReveal client:visible prompt="Which grader gets the most of the seven right, and does any grader refuse an attempt that does the task?" label="Score the five graders">
+    <p class="caption"><strong>Graders 4 and 5 each get 6 of the 7 right, for opposite reasons: grader 4 lets F through, and grader 5 refuses G, a good attempt, for touching config.</strong></p>
+    <GraderMatrix rungs={graders} attempts={matrixAttempts} />
+    <p class="caption">A false accept lets a bad attempt through; a false reject turns a good one away. Graders 1 to 4 make only false accepts here, each fewer than the last. Grader 5 makes none, but it refuses G for touching config: a false reject, the price of its strictness. Seven labelled attempts are enough to show the idea; for a real grader, label many more, including the ones it has never seen, as the exercise's check does with its five held-out attempts.</p>
+    </PredictReveal>
+    <h3 class="gm-head">A model-based grader, checked the same way</h3>
+    <p>A model-based grader is checked against labels too. In one of our experiments, AI reviewers judged {calib.attempts} attempts at another polling-server task, a ticket to let a poll accept several answers, by reading the code. We had labelled each attempt ourselves, after checking it against the ticket: {calib.correct} were correct and {calib.attempts - calib.correct} were not. The reviewers were Opus, Sonnet (Anthropic's mid-sized Claude model) and Haiku, which we ran twice.</p>
+    <div class="gm-wrap">
+      <table class="gm-table">
+        <thead><tr><th scope="col">Model-based grader</th><th scope="col">Right<span>of {calib.attempts}</span></th><th scope="col">False accepts<span>bad, let through</span></th><th scope="col">False rejects<span>good, refused</span></th></tr></thead>
+        <tbody>{calib.graders.map((g) => <tr><th scope="row">{g.who}</th><td><strong>{g.right}</strong></td><td class={g.falseAccepts > 0 ? "is-bad" : ""}>{g.falseAccepts}</td><td class={g.falseRejects > 0 ? "is-bad" : ""}>{g.falseRejects}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p class="caption">The same Haiku prompt gave a false reject on one run and none on the next: it refused a correct attempt over a detail the ticket does not settle. That is why a model-based grader is checked against labels, and more than once. Seven attempts is a small sample. Source: <a href={sourceHref(calib.source)}>the evals experiment, second ticket</a>.</p>
+  </Beat>
+
+  <Beat id="pass-k" title="One success is not enough" wide>
+    <p slot="lead">A trial, as defined above, is one attempt at a task. Sometimes you can choose one successful result from several trials; other workflows need every trial to succeed. Compare the probability that at least one trial succeeds with the probability that every trial does. Anthropic's guide names the two: <strong>pass@k</strong>, the chance that at least one of k trials passes, and <strong>pass^k</strong>, the chance that all k pass. In the chart, p is the chance that one trial passes and k is the number of trials.</p>
+    <PassK client:visible source={guide} example={evalsGuide.example} />
+    <p class="caption">Predict first. Then move p and k and watch the gap between pass@k and pass^k grow.</p>
+  </Beat>
+
+  <Beat id="our-trial" title="Who sees the grader: our experiment, ten trials" kicker="Measured" wide>
+    <p slot="lead">A grader the agent can run and a grader it never sees do different jobs. Attempts E and F in the grader table showed one half: once the agent could reach a check, its runner or its tests, the check stopped measuring. This experiment tests the other half: does a check the agent can run help it do the work?</p>
+    <WhoSees />
+    <p>The page now leaves slugify for a measured experiment on a real codebase: the polling server, the workshop's Effect application where a presenter runs polls and participants vote. {evalTrial.model}, Anthropic's Claude Opus model, was given one written task, called a <strong>ticket</strong>, ten times, each time in a fresh copy of the server: add an in-memory cache for a poll's results, so the server stops re-reading the database on every request but still shows current results. The ten attempts were split into two groups of five: one group could run a visible grader while it worked, the other could not. Both groups got the same ticket and the same instructions, with the type checker, the linter and the server's existing tests available.</p>
+    <p>The only difference: five attempts also had a <strong>visible grader</strong>, the kind from the cards above whose job is to help: one command the agent could run during development, <code>pnpm eval</code> (the same command you get in "Test it yourself" on the exercise page), which ran 25 checks of the ticket's requirements by driving the server through its public API and counting its database queries. A separate agent wrote those checks from the ticket and the server's code alone; it never saw the hidden tests, and nobody adjusted its checks afterwards. The other five attempts had no visible grader. After all ten finished, we graded each with <strong>hidden tests</strong> that neither group could see or run, the held-out kind of grader, whose job is to measure: the server's 131 original tests (its suite before mutation testing added tests, as in sections 03 and 04) plus a separate set of tests for the cache. In Anthropic's terms, the whole experiment is a small eval: ten trials, each judged by the held-out grader.</p>
+    <p>Before this experiment, Opus had attempted the same ticket six times without a visible grader. We ran the visible grader on those six attempts: it gave the same verdict as the hidden tests on five of them, and passed one attempt that the hidden tests failed. That is what the chart's note means by "it gave the same verdict as the hidden tests 5 times".</p>
+    <EvalTrial arms={arms} sources={trialSources} agreement={evalTrial.evalAgreement} />
+    <p class="caption">All five attempts with the visible grader passed the hidden tests, averaging {evalTrial.withEval.meanSeconds} s compared with {evalTrial.withoutEval.meanSeconds} s without it. With only five attempts in each group, repeat the comparison on your own work before generalising.</p>
+  </Beat>
+
+  <Beat id="concept-question" core title="Four out of five" kicker="Vote">
+    <ConceptQuestion
+      client:visible
+      id="07-four-of-five"
+      question={`Your agent passes 4 of 5 trials on a held-out grader, so you estimate 80% per trial. You plan to let it run unattended ${daily} times a day, on independent tasks. What should you expect?`}
+      options={options}
+      answer="b"
+      why={`B. Each run passes with chance 0.8, so about ${daily} × 0.2 = ${Math.round(daily * 0.2)} runs fail every day, and a day on which all ${daily} pass has chance 0.8^${daily}, about ${(100 * 0.8 ** daily).toFixed(1)}%: roughly one day in ${Math.round(1 / 0.8 ** daily)}. That is pass^k from “One success is not enough”, with k = ${daily}. A reads 80% as “usually fine”, which is pass@k thinking. C mixes up runs and days. D is half right: five trials is a small sample and 80% may be off, but no plausible rate near it makes ${daily} unattended runs a day clean.`}
+    />
+  </Beat>
+
+  <Beat id="your-turn" core title="Your turn" kicker="Exercise">
+    <p slot="lead">The exercise provides four agent-written patches and a grader that accepts all four. Repair the grader so it evaluates whether the resulting program meets the task's requirements.</p>
+    <p><a class="btn btn-primary btn-lg" href={sectionHref(s, "exercise")}>Open the exercise</a></p>
+  </Beat>
+</SectionLayout>

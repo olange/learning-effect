@@ -1,0 +1,13 @@
+// @run
+// @expect default 1
+type Address = { city: string }
+type User = { name: string; address?: Address }
+
+// #region fn
+function cityOf(user: User): string {
+  return user.address.city // @mark
+}
+// #endregion
+
+console.log(cityOf({ name: "Ada", address: { city: "Livorno" } }))
+console.log(cityOf({ name: "Grace" }))

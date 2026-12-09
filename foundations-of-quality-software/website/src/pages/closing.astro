@@ -1,0 +1,68 @@
+---
+import { url } from "../lib/url.ts"
+import BaseLayout from "../layouts/BaseLayout.astro"
+import Beat from "../components/Beat.astro"
+import Ladder from "../components/Ladder.astro"
+import PresenterBar from "../components/PresenterBar.astro"
+import PageNav from "../components/PageNav.astro"
+import PickYourRungs from "../sections/closing/PickYourRungs.tsx"
+import FullLadder from "../sections/closing/FullLadder.astro"
+import LadderPicture from "../sections/closing/LadderPicture.astro"
+import TableGate from "../sections/closing/TableGate.tsx"
+import BuildPipeline from "../sections/closing/BuildPipeline.tsx"
+import PredictReveal from "../components/PredictReveal.tsx"
+import { rungs } from "../data/ladder.ts"
+import { judgeRatio, opusRatioSpan } from "../sections/closing/costs.ts"
+import { evalJudges, range } from "../data/trials.ts"
+import "../styles/sections/closing.css"
+
+const span = opusRatioSpan()
+const list = (xs: ReadonlyArray<string>) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`
+const techniques = list(span.techniques.map((t) => t.toLowerCase()))
+const k = (n: number) => n.toLocaleString("en-US")
+---
+<BaseLayout title="Closing" description="Closing: pick the cheapest check that catches each kind of defect, and what each check costs." bodyClass="page-closing">
+  <Fragment slot="actions">
+    <button class="btn btn-quiet present-toggle" type="button" data-present-toggle title="Presenter mode (P)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+      <span>Present</span><kbd>P</kbd>
+    </button>
+  </Fragment>
+  <div class="ladder-wrap"><Ladder current={rungs.length} /></div>
+  <main id="main" class="opening closing">
+    <header class="hero">
+      <p class="eyebrow">Closing</p>
+      <h1>What catches what</h1>
+      <p class="lead">You have used eleven techniques to check code and investigate failures. Choose a suitable check for each kind of problem, then compare the recorded costs.</p>
+    </header>
+
+    <Beat id="which-check" title="Which check catches it?" kicker="Try it" wide>
+      <p slot="lead">Each row below is a new case, one the site has not shown. The opening's ladder names each check's kind of defect; decide which kind each case belongs to, and so which check is built to catch it. Other checks may catch some cases. The first column, Reading, is a person or an AI agent reading the code. After it, the columns run in ladder order (the order of the opening's “What catches what” rungs, which is also the order of the sections). Broadly, the first checks run in about a second with no model tokens, and the later ones take longer or need someone to investigate. Each answer shows the measured cost of the checks involved and the code each was timed on. Choose a case, click the column of the check you think is built for it, then press Show it to compare your answer with the workshop's recommendation. The ladder at the bottom of the page, which names each check's kind of defect, stays closed until every row is answered.</p>
+      <PickYourRungs client:visible />
+      <p class="caption">The suggested checks reflect this workshop's judgement about each problem. “What catches what, with costs”, below, links to the measurements; code review remains useful for problems your checks do not cover.</p>
+    </Beat>
+
+    <Beat id="full-ladder" title="What catches what, with costs" kicker="Reference" wide>
+      <p slot="lead">This table lists each check's purpose, suggested schedule, and measured run time where available. For {span.techniques.length} of the techniques ({techniques}), the authors inserted bugs on purpose into the polling server, then timed two or three separate Opus reviews of that code and the automated check run on the same code. Each of those checks finished in a few seconds; each AI review took a minute or more.</p>
+      <PredictReveal client:visible prompt={`In those ${span.techniques.length} experiments, about how many times as long did an AI review take as a run of the check: 2 times, 10 times, or 100 times?`} label="Show every check">
+        <p><strong>Closer to 100 times than to 10:</strong> from {span.low} to {span.high} times, depending on the technique. Each AI review also used {k(span.tokens[0])} to {k(span.tokens[1])} model tokens, where the check used none. For evals, where AI reviewers judged each attempt (two Opus reviewers and one Haiku reviewer, as in section 07's debrief), a reviewer took {judgeRatio[0]} to {judgeRatio[1]} times as long as the hidden tests from section 07 ({range(evalJudges.read.seconds, "s")} for one reviewer to judge all {evalJudges.attempts}, against about {evalJudges.check.seconds} s for the hidden tests to judge the same {evalJudges.attempts}).</p>
+        <FullLadder />
+        <p class="caption">“Times as long” is computed from the two measured times for each technique: the review's shortest time over the check's longest, up to the review's longest over the check's shortest. Techniques without an AI review were not compared with one. The telemetry entry measures an AI agent analysing recorded evidence; it does not measure the cost of collecting or storing telemetry.</p>
+      </PredictReveal>
+    </Beat>
+
+    <Beat id="the-ladder" title="The whole ladder, with costs" kicker="Summary" wide>
+      <p slot="lead">The day as one picture. Each rung is a check, in the order you met them, labelled with the kind of defect it is built for, what one run costs, and what it takes to write. Where the authors also timed an AI review on the same bugs, the rung shows what each found and how long each took. Click a rung to go back to its section.</p>
+      <TableGate client:load>
+        <LadderPicture />
+        <h3 class="bp-title">Build a pipeline under a budget</h3>
+        <p>Your team allows 10 seconds of checks on every commit and 30 seconds for the nightly run, with no model tokens. Added up from the times on this page, all the timed checks together take more than both budgets combined, so something has to give. Schedule each check: on every commit, nightly, or off. A commit check catches its cases before the change is merged; a nightly check catches them the next morning, after the change is in. Checks that run during an investigation can only be “when needed”. Then see when each of the table's cases is caught.</p>
+        <BuildPipeline client:load />
+      </TableGate>
+      <PredictReveal client:visible mode="discuss" prompt="Pick one rung your team does not have. What would it cost to write, and how many AI or human reviews would it replace in a month?" />
+      <p class="caption"><a href={url("/")}>The opening</a> · <a href={url("/sources/")}>Where every number comes from</a></p>
+    </Beat>
+    <footer class="closing-foot"><PageNav href={url("/closing/")} /></footer>
+  </main>
+  <PresenterBar />
+</BaseLayout>

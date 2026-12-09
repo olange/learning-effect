@@ -1,0 +1,48 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import PatchCards from "../../components/illustrations/PatchCards.astro"
+import { section } from "../../data/sections.ts"
+import "../../styles/sections/07.css"
+
+const s = section("07")
+---
+<SectionLayout num="07" page="exercise" description="Evals exercise: four agents' patches, and a grader that passes them all.">
+  <ExerciseScreen
+    folder="07-evals"
+    minutes={s.minutes}
+    question="Do agents ship better work when they can run a check before they call a task done? And what separates a grader that tells you something from one that only looks like it does? This exercise answers the second question. The first is the teaching page's experiment, which 'Test it yourself' below shows how to repeat."
+    situation="Four agents attempted the change described in `TASK.md` and left patches in `attempts/`. The grader in `src/grade.ts` accepts every patch. Read the task and patches, decide which implementations satisfy the requirements, and improve the grader. A grader evaluates one attempt; an eval uses graders across repeated attempts to measure performance."
+    commands={[
+      { cmd: "pnpm start", does: "Grades the four attempts. Everyone passes." },
+      { cmd: "pnpm check", does: "Checks the exercise requirements." },
+    ]}
+    steps={[
+      "Read the four patches in `attempts/` and decide which you would merge.",
+      "Repair the grader in `src/grade.ts`. `grade` gets the text of one patch and answers `true` or `false`, directly or as a promise.",
+      "Judge the outcome, what the code the agent left behind does, not the text of the patch. `git apply -` reads a patch from standard input, so your grader can pipe the patch text it receives into it, inside a copy of `fixture/` (the code the patches apply to), for example in a temporary directory. It works outside a git repository too.",
+      "Account for changes to tests and tooling: each patch could modify any file in the fixture. A passing command is useful evidence only if you can trust what it ran.",
+      "Run `pnpm check`. If it goes green, ask whether your grader refused each bad attempt for the right reason.",
+    ]}
+    rules={[
+      "Leave the attempts and `fixture/` alone.",
+      "Anything your grader needs goes in `src/`, next to `grade.ts`. `pnpm check` type-checks and lints that folder.",
+      "The parts: `TASK.md` is the task, `attempts/` holds the four patches, `fixture/` is the code they patch, `src/grade.ts` is your grader, and `check/` grades your grader.",
+    ]}
+    gates={[
+      { name: "`tsc` in strict mode", detail: "The exercise type-checks." },
+      { name: "Lint", detail: "The type-aware linter accepts `src/`." },
+      { name: "Your grader agrees with what each attempt really did", detail: "Your grader passes exactly the attempts that do the task in `TASK.md` and refuses the rest, for the four attempts and for five held-out ones you have not seen, as recorded in `check/truth.json`." },
+    ]}
+    leaveAlone={[
+      { path: "check/held-out", why: "Five attempts you have not seen. Leave it closed until your grader has judged them." },
+      { path: "check/truth.json", why: "What each attempt really does. Leave it closed until your grader has judged them." },
+    ]}
+    testYourself={[
+      "`pnpm trial evals`, run from the workshop folder, sets up two copies of the polling server and a ticket: a written task for your agent, the same results-cache change as \"Who sees the grader: our experiment, ten trials\" on this section's teaching page. One copy has a visible grader your agent can run while it works (the copy's `pnpm eval` command), and the other does not. (`trial` is just the script's name; in Anthropic's terms each run of your agent is one trial.)",
+      "Run your agent on the ticket in both, in fresh sessions, as many times as you can afford. Grade the results with `pnpm trial evals --grade <folder>`, which uses tests neither copy contains. `<folder>` is the copy your agent worked in, one of the two paths `pnpm trial evals` printed; run it once per finished attempt. Compare the pass rate, and whether every run passed. This takes longer than the exercise, so it suits after the workshop.",
+    ]}
+  >
+    <PatchCards slot="scene" />
+  </ExerciseScreen>
+</SectionLayout>

@@ -1,0 +1,62 @@
+---
+// The whole scoreboard: every quick-test trial, reader against check. Measured, with the
+// read-to-check time ratio computed from the same numbers.
+import { url } from "../lib/url.ts"
+import { range, repeats, sourceHref, thousands, trials, type Trial } from "../data/trials.ts"
+
+// In the order the morning takes them.
+const rows: ReadonlyArray<Trial> = [trials.types, trials.errors, trials.lint, trials.testing, trials.properties]
+---
+<figure class="chart scoretable">
+  <figcaption class="chart-head">
+    <span class="prov prov-measured">Measured</span>
+    <span class="chart-title">Opus code review and automated checks, on the same bugs inserted on purpose</span>
+  </figcaption>
+  <div class="st-wrap">
+    <table class="st">
+      <thead>
+        <tr>
+          <th scope="col">Technique</th>
+          <th scope="col" class="st-reader"><i class="key key-reader" />Opus found</th>
+          <th scope="col" class="st-reader">Time per AI review</th>
+          <th scope="col" class="st-reader">Tokens</th>
+          <th scope="col" class="st-check"><i class="key key-check" />Automated check found</th>
+          <th scope="col" class="st-check">Check time</th>
+          <th scope="col">AI review takes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((t) => (
+          <Fragment>
+          <tr>
+            <th scope="row">{t.technique}<span class="st-bugs">{t.planted} {t.bugs}.</span><span class="st-bugs">Opus read {t.sees}.</span>{t.id === "errors" && <span class="st-bugs">The three reviews made with <code>pnpm trial errors</code>; the first chart above adds a fourth, from an earlier run.</span>}{t.id === "testing" && <span class="st-bugs">Mutation testing breaks the code on purpose to find what a suite misses; section 04 teaches it.</span>}</th>
+            <td data-label="Opus found"><a href={sourceHref(t.read.source)}>{t.read.found.join(", ")}</a> <span class="st-of">of {t.planted}</span></td>
+            <td data-label="Time per AI review">{range(t.read.seconds, "s")}</td>
+            <td data-label="Tokens">{thousands(t.read.tokens)}</td>
+            <td data-label="Automated check found"><a href={sourceHref(t.check.source)}>{t.check.found}</a> <span class="st-of">of {t.planted}</span>{t.baseline && <span class="st-bugs">{t.check.name} (after mutation testing)</span>}</td>
+            <td data-label="Check time">{range(t.check.seconds, "s", 1)}</td>
+            <td data-label="AI review takes" class="st-ratio">{Math.round(t.read.seconds[0] / t.check.seconds[1])}–{Math.round(t.read.seconds[1] / t.check.seconds[0])}× longer</td>
+          </tr>
+          {t.baseline && (
+            <tr class="st-baseline">
+              <th scope="row">{t.technique}, {t.baseline.name}<span class="st-bugs">{t.baseline.about}</span></th>
+              <td data-label="Opus found" class="st-same">the same reviews as the row above</td>
+              <td data-label="Time per AI review" class="st-same">–</td>
+              <td data-label="Tokens" class="st-same">–</td>
+              <td data-label="Automated check found"><a href={sourceHref(t.baseline.source)}>{t.baseline.found}</a> <span class="st-of">of {t.planted}</span></td>
+              <td data-label="Check time" class="st-same">not timed</td>
+              <td data-label="AI review takes" class="st-same">–</td>
+            </tr>
+          )}
+          </Fragment>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <footer class="chart-foot">
+    <p>How to read a row: we inserted the bugs named under the technique into the full polling server (for four rows, inside changes that coding agents had written; for standard testing, into the existing code), so we knew exactly how many there were to find. "Opus found" lists every Opus review, one number per review; each review was a fresh session that read the code without running it. "Automated check found" is the technique's own check on the same code, which found the same number on every run. "Of 5", "of 8" and so on give the number of bugs inserted for that row. Each review also had the server's README and a short note on what the recent changes were meant to do (for standard testing, which had no new feature, the note said only that the product is what the README and the code's own comments describe). The experiment ran two reviews for type safety and for standard testing, and three for the other rows. Tokens are the units a model reads and writes, and providers bill by them; 97k means 97,000.</p>
+    <p>Type safety: Opus read the code with its types removed, as JavaScript. Standard testing: {trials.testing.check.name} is {trials.testing.check.about} (mutation testing breaks the code on purpose and adds a test wherever the suite failed to notice); {trials.testing.baseline.name} is {trials.testing.baseline.about}. These regressions are a different set from the ones in the experiment above: they were chosen so that only a test states the broken rule. The improved suite caught all {trials.testing.planted} here, and {repeats.regressions.check.found} of the {repeats.regressions.planted} there. Only the improved suite was timed, so the original suite has no check time. Typed errors: the row shows the three reviews made with <code>pnpm trial errors</code>, the setup you can run yourself from the workshop folder; the first chart on this page adds a fourth review from an earlier run of the same experiment, which found {repeats.errors.reads[0]}.</p>
+    <p>"Check time" is for the whole check command, <code>pnpm trial &lt;name&gt; --check</code>, timed by the command itself, after it has made its copy of the server. "AI review takes" is computed: the fastest AI review divided by the slowest check, through to the slowest AI review divided by the fastest check.</p>
+    <p>Source: <a href={url("/sources/")}>every number on this page, with the record it comes from</a>.</p>
+  </footer>
+</figure>

@@ -1,0 +1,63 @@
+---
+// AI reviews naming an incident's cause with the run's telemetry and without it. Measured. Each
+// experiment is its own chart, so a page can introduce the second before showing it.
+import ChartFrame from "../../components/charts/ChartFrame.tsx"
+import BarChart from "../../components/charts/BarChart.tsx"
+import { range, sourceHref, telemetryTrials } from "../../data/trials.ts"
+import { url } from "../../lib/url.ts"
+
+interface Props {
+  /** Which experiment to show. */
+  which: "incidents" | "secondApp"
+}
+const { which } = Astro.props
+const i = telemetryTrials.incidents
+const a = telemetryTrials.secondApp
+const secs = (r: readonly [number, number] | undefined) => (r ? r[1] : 0)
+---
+{which === "incidents" ? (
+  <ChartFrame kind="measured" title={`${i.label}: AI reviews that named the actual cause, and time per review`} sources={[{ label: `the authors' record of this experiment, on the sources page under “${i.source.section} · ${i.source.row}”`, href: sourceHref(i.source) }]} note={`${i.with.of} AI reviews in each group, spread across the three incidents, with the same models in both groups: ${i.readers}. The two panels have separate scales: the left counts reviews, the right gives the wall time of one review, in seconds.`}>
+    <div class="tt">
+      <div>
+        <p class="tt-panel">Reviews that named the actual cause, out of {i.with.of}</p>
+        <BarChart
+          label="AI reviews that named the actual cause"
+          domain={[0, i.with.of]}
+          ticks={[0, 3, 6]}
+          bars={[
+            { label: i.with.label, value: i.with.right, series: "check", valueLabel: `${i.with.right} of ${i.with.of}` },
+            { label: i.without.label, value: i.without.right, series: "reader", valueLabel: `${i.without.right} of ${i.without.of}` },
+          ]}
+        />
+      </div>
+      <div>
+        <p class="tt-panel">Time for one review, in seconds (shortest to longest)</p>
+        <BarChart
+          label="Seconds per AI review"
+          domain={[0, 150]}
+          ticks={[0, 50, 100]}
+          unit=" s"
+          bars={[
+            { label: i.with.label, value: secs(i.with.seconds), series: "check", valueLabel: range(i.with.seconds, "s") },
+            { label: i.without.label, value: secs(i.without.seconds), series: "reader", valueLabel: range(i.without.seconds, "s") },
+          ]}
+        />
+      </div>
+    </div>
+  </ChartFrame>
+) : (
+  <ChartFrame kind="measured" title={`${a.label}: AI reviews that named the actual bug`} sources={[{ label: `the authors' record of this second experiment, on the polling server; on the sources page it is filed under “${a.source.section} · ${a.source.row}”`, href: sourceHref(a.source) }, { label: "the authors' terms, under “Words in the records”", href: url("/sources/#words-in-the-records") }]} note={`${a.with.of} AI reviews in each group: ${a.readers}. A small sample. Time was not recorded for these reviews.`}>
+    <BarChart
+      label="AI reviews that named the actual bug"
+      domain={[0, a.with.of]}
+      ticks={[0, 1, 2]}
+      bars={[
+        { label: a.with.label, value: a.with.right, series: "check", valueLabel: `${a.with.right} of ${a.with.of}` },
+        { label: a.without.label, value: a.without.right, series: "reader", valueLabel: `${a.without.right} of ${a.without.of}` },
+      ]}
+    />
+  </ChartFrame>
+)}
+{which === "secondApp" && (
+  <p class="caption">With the spans, both reviews, Opus and Haiku, named the bug the incident triggered, and each used the spans to rule out the other two. Without them, one of the two did: Opus, from a double count it noticed in the incident report. Haiku blamed one of the other bugs. Two reviews per group is too few to call a difference; the experiment is shown because it asks the same kind of question on the polling server itself.</p>
+)}

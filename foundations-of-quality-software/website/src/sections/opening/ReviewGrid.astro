@@ -1,0 +1,41 @@
+---
+// Which of the five error-handling bugs each recorded Opus review found, as a grid: one row per
+// review, one column per bug (by the record's number only, never described), with the check's row
+// beneath. All values come from trials.ts (errorsNoFullRead.byReview and repeats.errors).
+interface Props {
+  who: string
+  planted: number
+  reviews: ReadonlyArray<ReadonlyArray<number>>
+  checkName: string
+  checkFound: number
+}
+const { who, planted, reviews, checkName, checkFound } = Astro.props
+const bugs = Array.from({ length: planted }, (_, i) => i + 1)
+const rows = [
+  ...reviews.map((found, i) => ({ label: `${who}, review ${i + 1}`, found, kind: "reader" })),
+  { label: `${checkName}, every run`, found: bugs.slice(0, checkFound), kind: "check" },
+]
+---
+<div class="grid-wrap">
+  <table class="review-grid">
+    <caption class="sr-only">Which bugs each review found</caption>
+    <thead>
+      <tr>
+        <th scope="col"></th>
+        {bugs.map((b) => <th scope="col">Bug {b}</th>)}
+        <th scope="col">Found</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr class={`is-${r.kind}`}>
+          <th scope="row"><i class={`key key-${r.kind}`} />{r.label}</th>
+          {bugs.map((b) => (
+            <td>{r.found.includes(b) ? <span class="cell-found" aria-label="found">✓</span> : <span class="cell-missed" aria-label="missed">–</span>}</td>
+          ))}
+          <td class="cell-total">{r.found.length} of {planted}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

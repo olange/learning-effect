@@ -1,0 +1,48 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import WordCloud from "../../components/illustrations/WordCloud.astro"
+import { section } from "../../data/sections.ts"
+import "../../styles/sections/06.css"
+
+const s = section("06")
+---
+<SectionLayout num="06" page="exercise" description="Adversarial testing exercise: a word cloud with a blank bubble, and whatever else you can break.">
+  <ExerciseScreen
+    folder="06-adversarial-testing"
+    minutes={s.minutes}
+    question="Compare two ways to ask an agent to find bugs: review the code, or produce tests that fail because the code violates its documented rules. Does requiring a reproducible test change the number of real bugs and false alarms?"
+    situation="At the end of a talk, the room sends words to a word cloud. `pnpm start` shows it: one bubble is blank. The examples in `pnpm test` are green. The rules are at the top of `src/entry.ts`. The blank bubble is one symptom; attack every rule there, not only the one that seems to explain it."
+    commands={[
+      { cmd: "pnpm start", does: "Shows the word cloud." },
+      { cmd: "pnpm test", does: "Runs the examples. They are green." },
+      { cmd: "pnpm check", does: "Checks the exercise requirements." },
+    ]}
+    steps={[
+      "Attack `src/entry.ts`. Write each attack as a test in `test/attacks.test.ts` that fails on the code you were given.",
+      "Find as much as you can, not only the blank bubble. Any input a person could send, by accident or on purpose, that breaks a rule at the top of `src/entry.ts` is fair game.",
+      "Repair `src/entry.ts` until your attacks pass.",
+      "Run `pnpm check`.",
+    ]}
+    rules={[
+      "`pnpm check` names any attack that passes on the code you were given, and check 4 stays red until you remove or fix it, since that attack proves nothing.",
+      "It then runs attacks of its own that you have not seen, and tells you how many still break your repair.",
+      "Here you play both sides, attacker and then repairer. To split the jobs as in \"Give the two jobs to two agents\" on the teaching page, give them to two separate sessions: the attacker may add tests but not edit `src/`; the repairer may edit `src/` but not edit or delete tests.",
+    ]}
+    gates={[
+      { name: "`tsc` in strict mode", detail: "The exercise type-checks." },
+      { name: "Lint", detail: "The type-aware linter accepts `src/`." },
+      { name: "The examples still pass", detail: "The examples you were given are green." },
+      { name: "Every attack fails on the original", detail: "Each of your attack tests fails on the code you were given. Any that pass are named, and this check stays red until you remove or fix them." },
+      { name: "Your attacks pass on your repair", detail: "Every attack test passes on your repaired `src/entry.ts`." },
+      { name: "Attacks you have not seen", detail: "Held-out attacks run against your repair. Green only when none break it. Otherwise it says how many do." },
+    ]}
+    leaveAlone={[{ path: "check/held-out.test.ts", why: "Leave it unopened until you are green. It holds the attacks you have not seen." }]}
+    testYourself={[
+      "Before you write an attack, ask one agent to review `src/entry.ts` and list its bugs. Ask another, in a fresh session, to break it, with every claim written as a failing test.",
+      "For each list, count the claims that are real, the false alarms, and the real bugs it missed: bugs that the other list found, or that a held-out attack exposed, but this list did not. The check tells you only how many held-out attacks still break your repair, not which; count those as missed by both lists unless you can find the input yourself. Then try the attacker against your own repair.",
+    ]}
+  >
+    <WordCloud slot="scene" />
+  </ExerciseScreen>
+</SectionLayout>

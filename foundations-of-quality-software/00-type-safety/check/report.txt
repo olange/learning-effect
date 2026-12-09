@@ -1,0 +1,4 @@
+editor: Vim 4, Emacs 5 (9 votes)
+indent: Tabs 5, Spaces 4 (9 votes)
+leading editor: Emacs 5
+still signed in: stage screen

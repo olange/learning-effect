@@ -1,0 +1,34 @@
+---
+// The terms of Anthropic's guide to agent evals, drawn nested and annotated with "Everyone passes",
+// the example just above: an eval suite holds tasks, a task is attempted in trials, a trial leaves
+// an outcome, and graders score it. Only the terms this page uses are shown.
+interface Props {
+  source: { label: string; href: string }
+}
+const { source } = Astro.props
+---
+<div class="voc">
+  <div class="voc-suite">
+    <p class="voc-term">Eval suite <span>a set of tasks that measures one ability or behaviour</span></p>
+    <div class="voc-task">
+      <p class="voc-term">Task <span>one problem, with its inputs and what counts as success. Above: write <code>slugify(title)</code>; success is the four required slugs.</span></p>
+      <div class="voc-trials voc-one">
+        <div class="voc-trial">
+          <p class="voc-term">Trial <span>× 4 above: one attempt each, attempts 1 to 4</span></p>
+          <div class="voc-leaves">
+            <p class="voc-leaf voc-outcome"><strong>Outcome</strong> the state it left behind: the code, and the slugs it returns</p>
+          </div>
+        </div>
+        <p class="voc-arrow" aria-hidden="true">→</p>
+        <div class="voc-grader">
+          <p class="voc-term">Grader <span>attaches to the outcome, not to the attempt's text: logic that scores one part of a trial. A task can have several.</span></p>
+        <ol class="voc-kinds" aria-label="Kinds of grader">
+          <li><strong>Code-based</strong> a program, like <code>grade.ts</code> above: fast and cheap, but it checks only what its author thought of</li>
+          <li><strong>Model-based</strong> an AI model reads the trial and judges it: handles open-ended work, but needs calibrating against people: scoring its verdicts against attempts a person has labelled, as “A grader is a classifier” below does for one</li>
+        </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="voc-src">Terms from <a href={source.href}>{source.label}</a>. A grader judges a trial. An eval runs many trials through graders to measure an agent.</p>
+</div>

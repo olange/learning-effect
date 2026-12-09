@@ -1,0 +1,109 @@
+---
+// A code sample from src/snippets, highlighted at build time, with the real diagnostics of
+// tsc 7 and the linter attached. See authoring/website/README.md for the props.
+import CodeView, { type CodeViewView } from "./CodeView.tsx"
+import { highlight, type Lang } from "../lib/highlight.ts"
+import { slice, snippet } from "../lib/snippets.ts"
+
+interface ViewSpec {
+  /** Snippet key, such as "00/hatch-as". */
+  snippet: string
+  region?: string
+  /** Which variant's diagnostics to draw. Defaults to the only one, or "default". */
+  variant?: string
+  label?: string
+  /** Show the JavaScript tsc emitted for the snippet (needs "// @emit" in the file). */
+  emit?: boolean
+}
+
+interface Props {
+  snippet?: string
+  region?: string
+  variant?: string
+  /** Show a second view, with tabs: before and after. */
+  after?: ViewSpec
+  /** Or any number of views. Overrides snippet/after. */
+  views?: ReadonlyArray<ViewSpec>
+  /** Tab labels for snippet and after. */
+  labels?: readonly [string, string]
+  /** File name shown when there is one view. */
+  title?: string
+  /** Literal code instead of a snippet, for shell commands or output. Never for TypeScript. */
+  code?: string
+  lang?: Lang
+  compiler?: boolean
+  compilerLabel?: string
+  compilerOn?: boolean
+  marks?: boolean
+  marksLabel?: string
+  focus?: ReadonlyArray<ReadonlyArray<number>>
+  predict?: string
+  /** The sentence that answers `predict`, shown after the reveal. */
+  answer?: string
+  problems?: boolean
+  /** Render without any JavaScript: no toggles. */
+  static?: boolean
+  caption?: string
+}
+
+const p = Astro.props
+const specs: ReadonlyArray<ViewSpec> =
+  p.views ??
+  (p.snippet
+    ? [
+        { snippet: p.snippet, region: p.region, variant: p.variant, label: p.labels?.[0] ?? "Before" },
+        ...(p.after ? [{ ...p.after, label: p.after.label ?? p.labels?.[1] ?? "After" }] : []),
+      ]
+    : [])
+
+const views: CodeViewView[] = []
+if (p.code !== undefined) {
+  views.push({ id: "code", label: p.title ?? "", html: await highlight(p.code, { lang: p.lang ?? "sh" }), diagnostics: [], marks: 0 })
+}
+for (const [index, spec] of specs.entries()) {
+  if (spec.emit) {
+    const emitted = snippet(spec.snippet).emit
+    if (emitted === undefined) throw new Error(`Snippet "${spec.snippet}" has no emitted JavaScript. Add "// @emit" to its header.`)
+    // The emit keeps comments, so strip the snippet's own build directives (`// @emit`, `// @expect …`).
+    const js = emitted.split("\n").filter((line) => !/^\s*\/\/ (@(variant|expect|run|emit|mark)\b|#(region|endregion)\b)/.test(line)).join("\n").replace(/^\n+/, "")
+    views.push({ id: `v${index}`, label: spec.label ?? "JavaScript", html: await highlight(js, { lang: "js" }), diagnostics: [], marks: 0 })
+    continue
+  }
+  const s = slice(spec.snippet, spec.region)
+  const names = Object.keys(s.variants)
+  const chosen = spec.variant ?? (names.length === 1 ? names[0] : "default")
+  const diagnostics = (chosen !== undefined ? s.variants[chosen]?.diagnostics : undefined) ?? []
+  views.push({
+    id: `v${index}`,
+    label: spec.label ?? p.title ?? "",
+    html: await highlight(s.code, { lang: s.lang, diagnostics, marks: s.marks }),
+    diagnostics,
+    marks: s.marks.length,
+  })
+}
+const isStatic = p.static ?? (views.length === 1 && views.every((v) => v.diagnostics.length === 0 && v.marks === 0) && !p.focus)
+---
+<figure class="code-figure">
+  {isStatic ? (
+    <div class="code">
+      {(p.title ?? views[0]?.label) && <div class="code-head"><span class="code-file">{p.title ?? views[0]?.label}</span></div>}
+      <div class="code-body" set:html={views[0]?.html ?? ""} />
+    </div>
+  ) : (
+    <CodeView
+      client:visible
+      views={views}
+      title={p.title}
+      compiler={p.compiler}
+      compilerLabel={p.compilerLabel}
+      compilerOn={p.compilerOn}
+      marks={p.marks}
+      marksLabel={p.marksLabel}
+      focus={p.focus}
+      predict={p.predict}
+      answer={p.answer}
+      problems={p.problems}
+    />
+  )}
+  {p.caption && <figcaption class="caption">{p.caption}</figcaption>}
+</figure>

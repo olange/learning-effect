@@ -1,0 +1,31 @@
+---
+// AI reviews against the linearizability check on the exercise's 76-line server, which has three
+// races. Measured. One chart per group of reviews: the page introduces each group before its chart.
+import ChartFrame from "../../components/charts/ChartFrame.tsx"
+import DotPlot from "../../components/charts/DotPlot.tsx"
+import { sourceHref, stateMachineTrial as t } from "../../data/trials.ts"
+
+interface Props {
+  /** Which group of reviews to show. */
+  group: "rulesOnly" | "toldOverlap"
+}
+const { group } = Astro.props
+const g = t[group]
+
+const src = [{ label: `the authors' record of this experiment, on the sources page under “${t.source.section} · ${t.source.row}”`, href: sourceHref(t.source) }]
+const names = [...new Set(g.reads.map((r) => r.who))]
+const rows = names.map((who) => {
+  const found = g.reads.filter((r) => r.who === who).map((r) => r.found)
+  return {
+    label: `${who}, ${found.length} ${found.length === 1 ? "review" : "separate reviews"}`,
+    dots: found,
+    domain: [0, t.planted] as const,
+    summary: `${found.join(", ")} of ${t.planted}`,
+    check: { value: t.check.found, label: "the check" },
+  }
+})
+---
+<ChartFrame kind="measured" title={`${g.label}: races found in the exercise's server, out of ${t.planted}`} sources={src}>
+  <DotPlot label={`Races found by each AI review, ${g.label.toLowerCase()}, against the check`} rows={rows} />
+  <p class="rr-foot"><span class="key key-reader" />One dot per AI review; dots at the same value stack. <span class="key key-check" />The ring is the {t.check.name}'s result: {t.check.found} of {t.planted}.</p>
+</ChartFrame>

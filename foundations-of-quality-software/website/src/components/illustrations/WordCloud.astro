@@ -1,0 +1,55 @@
+---
+// Section 06's scene: the word cloud as `pnpm start` shows it, several bubbles and one blank, with
+// no hint why, and beside it the headings of the four rules at the top of src/entry.ts, without
+// their details. The words are made up for the picture; no bug is drawn or named.
+---
+<svg class="illo" viewBox="0 0 360 220" role="img" aria-label="A word cloud on a screen: bubbles reading effect, types, tests, agents and evals, and one blank bubble. Beside it, the four rule headings from the top of src/entry.ts: whitespace, case, length, entries per participant.">
+  <!-- screen -->
+  <rect x="14" y="16" width="210" height="160" rx="10" class="illo-line" />
+  <path d="M119 176v18M94 194h50" class="illo-line" />
+  <!-- bubbles -->
+  <rect x="30" y="34" width="92" height="32" rx="16" class="illo-line" />
+  <text x="76" y="55" text-anchor="middle" class="wc-word wc-big">effect</text>
+  <rect x="132" y="38" width="76" height="26" rx="13" class="illo-line" />
+  <text x="170" y="56" text-anchor="middle" class="wc-word">types</text>
+  <rect x="36" y="80" width="68" height="24" rx="12" class="illo-line" />
+  <text x="70" y="97" text-anchor="middle" class="wc-word">tests</text>
+  <rect x="114" y="76" width="94" height="32" rx="16" class="illo-line" />
+  <text x="161" y="97" text-anchor="middle" class="wc-word wc-big">agents</text>
+  <rect x="40" y="122" width="66" height="24" rx="12" class="illo-line" />
+  <text x="73" y="139" text-anchor="middle" class="wc-word">evals</text>
+  <!-- the blank bubble -->
+  <rect x="120" y="120" width="72" height="28" rx="14" class="illo-ripple" />
+  <!-- the rule headings -->
+  <rect x="240" y="16" width="108" height="160" rx="8" class="illo-paper" />
+  <text x="252" y="38" class="wc-head">src/entry.ts</text>
+  <text x="252" y="54" class="wc-head">rules:</text>
+  <text x="252" y="80" class="wc-rule">· whitespace</text>
+  <text x="252" y="102" class="wc-rule">· case</text>
+  <text x="252" y="124" class="wc-rule">· length</text>
+  <text x="252" y="146" class="wc-rule">· entries per</text>
+  <text x="262" y="160" class="wc-rule">participant</text>
+</svg>
+<style>
+  .wc-word {
+    fill: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .wc-big {
+    font-size: 13px;
+  }
+  .wc-head {
+    fill: var(--ink-3);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .wc-rule {
+    fill: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+  }
+</style>

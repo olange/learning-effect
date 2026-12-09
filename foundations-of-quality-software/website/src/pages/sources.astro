@@ -1,0 +1,152 @@
+---
+// Every measured number on the site, grouped by where it is recorded.
+import BaseLayout from "../layouts/BaseLayout.astro"
+import { errorModels } from "../data/languages.ts"
+import { mutationSources, mutationSourceLines, closingSourceLines, errorsLintSourceLines, stateMachineSourceLines, telemetrySourceLines, evalSourceLines, levelSourceLines, publishedSources, laterSources, range, repeats, siteMeasurements, sourceAnchor, thousands, trials, type Source, errorsNoFullRead, lintWeakReader, testLevels, wholeSuite, originalSuite, mutationSiteRuns, mutationCost, mutationHardening, exerciseStryker, evalTrial, evalJudges, modelGraderCalibration, stateMachineTrial, stateMachineTimings, stateMachineCheck, liveReportTrial, telemetryTrials } from "../data/trials.ts"
+
+const entries: Array<{ source: Source; lines: string[] }> = []
+const add = (source: Source, line: string) => {
+  const found = entries.find((e) => sourceAnchor(e.source) === sourceAnchor(source))
+  if (found) found.lines.push(line)
+  else entries.push({ source, lines: [line] })
+}
+for (const t of Object.values(trials)) {
+  add(t.read.source, `${t.technique}: ${t.read.who} found ${t.read.found.join(", ")} of ${t.planted}, ${range(t.read.seconds, "s")} and ${thousands(t.read.tokens)} tokens per review.`)
+  add(t.check.source, `${t.technique}: ${t.check.name} found ${t.check.found} of ${t.planted} in ${range(t.check.seconds, "s", 1)}.`)
+}
+for (const r of Object.values(repeats)) {
+  add(r.readSource, `${r.label}: ${r.who} found ${r.reads.join(", ")} of ${r.planted}, each result from ${r.perDot}.`)
+  add(r.checkSource, `${r.label}: ${r.check.name} found ${r.check.found} of ${r.planted}.`)
+}
+for (const m of Object.values(siteMeasurements)) add(m.source, `${m.what}: ${m.seconds} s.`)
+for (const l of levelSourceLines) add(l.source, l.line)
+for (const l of evalSourceLines) add(l.source, l.line)
+for (const l of telemetrySourceLines) add(l.source, l.line)
+for (const l of closingSourceLines) add(l.source, l.line)
+for (const l of mutationSourceLines) add(l.source, l.line)
+for (const l of stateMachineSourceLines) add(l.source, l.line)
+for (const l of errorsLintSourceLines) add(l.source, l.line)
+
+// The same entries, found from the site's side: for each section, which entries hold its numbers,
+// described in plain words. The link targets are the record entries below.
+const T = trials
+const bySection: ReadonlyArray<{ readonly where: string; readonly items: ReadonlyArray<readonly [Source, string]>; readonly note?: string }> = [
+  { where: "Opening", items: [[T.types.read.source, "AI reviews and automated checks, type safety"], [T.errors.read.source, "typed errors"], [T.lint.read.source, "linting"], [T.testing.read.source, "standard testing"], [T.properties.read.source, "property tests"], [repeats.errors.readSource, "four Opus reviews of the same typed-errors code"], [errorsNoFullRead.source, "which typed-errors bugs each review found"], [repeats.regressions.readSource, "twenty regressions against the improved test suite"]] },
+  { where: "00 Type safety", items: [[siteMeasurements.beTheCompilerTsc.source, "tsc on the “be the compiler” file"], [T.types.read.source, "Opus reviews"], [T.types.check.source, "tsc's time"]] },
+  { where: "01 Typed errors", items: [[T.errors.read.source, "Opus reviews"], [T.errors.check.source, "tsc's time"], [repeats.errors.readSource, "four reviews of the same code"], [errorsNoFullRead.source, "which bugs each review found"]] },
+  { where: "02 Linting", items: [[T.lint.read.source, "Opus reviews"], [T.lint.check.source, "the linter's time"], [lintWeakReader.source, "Haiku reviews"]] },
+  { where: "03 Standard testing", items: [[testLevels.unit.source, "time per unit test"], [testLevels.integration.source, "time per integration test"], [testLevels.system.source, "time per system test"], [testLevels.unit.coldSource, "one test file from a cold start"], [wholeSuite.source, "the whole suite's time"], [T.testing.read.source, "Opus reviews and the original suite"], [T.testing.check.source, "the improved suite's time"]] },
+  { where: "04 Mutation testing", items: [[mutationSiteRuns.source, "StrykerJS on the teaching examples"], [mutationCost.source, "StrykerJS's cost per mutant"], [exerciseStryker.source, "StrykerJS on the exercise module"], [exerciseStryker.checkSource, "the exercise's check"], [mutationHardening.mutantsSource, "mutants of the polling server"], [mutationHardening.source, "twenty regressions, one at a time"]] },
+  { where: "05 Property tests", items: [[T.properties.read.source, "Opus reviews"], [T.properties.check.source, "the property tests' time"]] },
+  { where: "06 Adversarial testing", items: [], note: "no recorded experiment; the debrief's table holds the room's own counts." },
+  { where: "07 Evals", items: [[evalTrial.withEval.source, "an agent with a visible grader (the record's “with eval”)"], [evalTrial.withoutEval.source, "an agent without one"], [evalTrial.evalAgreement.source, "the visible grader against the hidden tests (the record's “held-out suite”)"], [evalJudges.source, "AI reviewers against the hidden tests"], [modelGraderCalibration.source, "AI reviewers against labelled attempts, second ticket"]] },
+  { where: "08 State machines", items: [[stateMachineTimings.source, "time per generated history in the exercise's check"], [stateMachineTrial.source, "AI reviews against the concurrency check"]] },
+  { where: "09 A live report", items: [[liveReportTrial.source, "diagnosis from a sentence or a recorded report"]] },
+  { where: "10 Observability", items: [[telemetryTrials.incidents.source, "AI diagnosis of three incidents, with and without telemetry"], [telemetryTrials.secondApp.source, "AI diagnosis on the polling server, with and without its spans (recorded, not shown on the site)"]] },
+  { where: "Closing", items: [
+    [T.types.check.source, "check times: type safety"], [T.errors.check.source, "typed errors"], [T.lint.check.source, "linting"], [T.testing.check.source, "standard testing"], [T.properties.check.source, "property tests"],
+    [T.types.read.source, "AI review times: type safety"], [T.errors.read.source, "typed errors"], [T.lint.read.source, "linting"], [T.testing.read.source, "standard testing"], [T.properties.read.source, "property tests"],
+    [evalJudges.source, "AI reviewers judging eval attempts"], [exerciseStryker.source, "StrykerJS"], [stateMachineCheck.source, "the state-machines check"], [telemetryTrials.incidents.source, "AI diagnosis"],
+  ] },
+]
+
+// Plain words shown beside a record heading whose name could mislead.
+const headingNotes: Readonly<Record<string, string>> = {
+  "Quick test on the small codebase (2026-12-05)": "the authors' name for these experiments, which ran on the full polling server, about 4,500 lines",
+}
+const known = new Set(entries.map((e) => sourceAnchor(e.source)))
+
+/** The site's own name for an entry: the first section that cites it, preferring a numbered
+ *  section to the opening or the closing. The record's heading is shown under it. */
+function siteName(source: Source): string | undefined {
+  const anchor = sourceAnchor(source)
+  const hits = bySection.flatMap((g) => g.items.filter(([s]) => sourceAnchor(s) === anchor).map(([, what]) => ({ where: g.where, what })))
+  const best = hits.find((h) => /^\d/.test(h.where)) ?? hits[0]
+  return best ? `${best.where}: ${best.what}` : undefined
+}
+
+// Every term the record names and lines below use that the site's pages do not.
+const glossary: ReadonlyArray<readonly [string, string]> = [
+  ["Planted bug", "A bug the authors inserted on purpose, so the experiment knows the right answer."],
+  ["Blind", "Scored before anyone had seen the bugs: the improved test suite was finished before the twenty regressions were written, and not changed for them."],
+  ["Hardened suite, improved suite", "The polling server's own test suite after tests were added with mutation testing (section 04). The original suite is the same suite before those tests."],
+  ["Trial, trial kit, kit host", "In the authors' records, a trial is one experiment. This is not section 07's meaning, where a trial is one attempt at a task, as in Anthropic's guide. The trial kit is the setup that runs them, `pnpm trial <name>` run from the workshop folder, so you can repeat them; the kit host is its copy of the polling server."],
+  ["Quick test on the small codebase", "The authors' name for these experiments. They ran on the full polling server the site describes, about 4,500 lines, as it is. “Small” only means that the authors did not add unrelated code to make it bigger; it is not the small exercise app of section 10."],
+  ["Kit's six regressions", "The six regressions of the standard-testing experiment, as the trial kit runs them."],
+  ["JavaScript copy", "For type safety, the AI reviewer got the code with its types removed, so it could not lean on the compiler's information."],
+  ["The trial checks on TypeScript 7.0.2", "The automated checks timed again after the authors moved to TypeScript 7.0.2. The AI reviews were not re-run."],
+  ["Round 2 (of an experiment); second app", "Version 2 of an experiment, changed after version 1: for the live report, version 2 used the booth with two bugs instead of one; for observability, the second app is the polling server."],
+  ["With eval; held-out suite", "Section 07's words for the same things: “with eval” is an agent that could run the visible grader, and the “held-out suite” is the hidden tests."],
+  ["Resolved", "In “Typed errors, resolved”: the per-bug breakdown, saying which of the five bugs each review found."],
+  ["Perfect solution; handout", "The authors' finished solution to an exercise, and the starting code attendees get."],
+  ["Trace (in the 08 timings)", "One generated history, as section 08 calls it: one command sequence for the machine, or one set of overlapping requests for the server. This is not the trace of section 10, which is the tree of spans for one request; the authors' record used the word for 08's histories."],
+  ["src/snippets/00/be-the-compiler.ts", "The 38-line file in section 00's “Be the compiler”."],
+  ["Cheat cards", "The cards in section 07, under “What models did to pass”, the part that defines reward hacking: each one is a behaviour METR reports, where a model passed a grader without doing the task."],
+  ["Judged equivalent", "An equivalent mutant: a change that cannot alter the program's behaviour, so no test can detect it."],
+  ["Suites A and B; score-as-target moves", "Section 04's teaching examples: suites A and B are two test suites for the same function, and the score-as-target moves are the six ways of chasing a higher mutation score that section 04 shows as cards."],
+]
+---
+<BaseLayout title="Sources">
+  <main id="main" class="opening sources">
+    <header class="hero">
+      <p class="eyebrow">Sources</p>
+      <h1>Where every number comes from</h1>
+      <p class="lead">This page lists the measurements used on the site and identifies their source documents, sections, and rows. The experiment records belong to the authors' workspace; attendees receive the measurements reproduced here.</p>
+      <p class="hero-meta">Each entry below is headed by the section of the site that uses it, and under that by where the authors recorded it: the document, the section or table within it, and the line (the “row”) within that, in the authors' own terms. The terms are explained under “Words in the records”, and “By section of the site” shows which entries hold the numbers of each page.</p>
+    </header>
+    <section class="source card" id="by-section">
+      <h2 class="source-where">By section of the site</h2>
+      <ul>
+        {bySection.map((g) => (
+          <li><strong>{g.where}:</strong> {g.items.filter(([src]) => known.has(sourceAnchor(src))).map(([src, what], i) => <>{i > 0 && "; "}<a href={`#${sourceAnchor(src)}`}>{what}</a></>)}{g.note}</li>
+        ))}
+      </ul>
+    </section>
+    <section class="source card" id="words-in-the-records">
+      <h2 class="source-where">Words in the records</h2>
+      <dl class="sources-glossary">
+        {glossary.map(([term, meaning]) => <><dt>{term}</dt><dd set:html={meaning.replace(/`([^`]+)`/g, "<code>$1</code>")} /></>)}
+      </dl>
+    </section>
+    {entries.map((e) => (
+      <section class="source card" id={sourceAnchor(e.source)}>
+        <p class="source-doc">Authors' record, not in your workshop folder: <code>{e.source.doc}</code></p>
+        <h2 class="source-where">{siteName(e.source) ?? <>{e.source.section} <span>· {e.source.row}</span></>}</h2>
+        {siteName(e.source) && <p class="source-doc">The authors' record: {e.source.section} · {e.source.row}</p>}
+        {headingNotes[e.source.section] && <p class="source-doc">“{e.source.section.replace(/ \(.*\)$/, "")}” is {headingNotes[e.source.section]}.</p>}
+        <ul>{e.lines.map((l) => <li>{l}</li>)}</ul>
+      </section>
+    ))}
+    {[...publishedSources, ...mutationSources, ...laterSources].length > 0 && (
+      <>
+        <h2 class="sources-group">Published sources</h2>
+        {[...publishedSources, ...mutationSources, ...laterSources].map((p) => (
+          <section class="source card" id={`published-${p.source.id}`}>
+            <p class="source-doc">{p.source.by}, <span class="source-date">{p.source.date}</span></p>
+            <h2 class="source-where"><a href={p.source.url}>{p.source.title}</a></h2>
+            <ul>{p.lines.map((l) => <li>{l}</li>)}</ul>
+          </section>
+        ))}
+      </>
+    )}
+    <h2 class="sources-group" id="language-documentation">Language documentation</h2>
+    <section class="source card">
+      <p class="source-doc">Section 01, how languages split expected errors from defects. Each row was checked against these pages on 2026-12-06.</p>
+      <ul>{errorModels.map((m) => <li><strong>{m.language}</strong> (does the compiler force you to handle expected errors? {m.forced === "yes" ? "yes" : m.forced === "warns" ? "it warns" : "no"}): {m.docs.map((d, i) => <>{i > 0 && "; "}<a href={d.href}>{d.label}</a></>)}</li>)}</ul>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .sources-glossary {
+    margin: 0;
+  }
+  .sources-glossary dt {
+    margin-top: var(--space-3);
+    font-weight: 700;
+  }
+  .sources-glossary dd {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-2);
+  }
+</style>

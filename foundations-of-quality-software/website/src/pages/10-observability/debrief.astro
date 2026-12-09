@@ -1,0 +1,30 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Debrief from "../../components/Debrief.astro"
+import RoomTally from "../../components/RoomTally.tsx"
+import { telemetryTrials } from "../../data/trials.ts"
+import "../../styles/sections/10.css"
+
+const inc = telemetryTrials.incidents
+---
+<SectionLayout num="10" page="debrief" description="Observability debrief.">
+  <Debrief
+    question="How many deploys would `dark/` have needed to write down the same three things: which polls lose votes, which step loses them, and which attribute value is wrong?"
+    more={["Which error in the traces did you almost treat as the bug?"]}
+    prompts={["Which attribute did your agent group by first, and did it separate the lost votes?"]}
+  >
+    <RoomTally
+      client:visible
+      id="10-traces"
+      title="What the room's tables found"
+      checkName="pnpm check"
+      rows={[
+        { id: "dark", label: "Tables whose agent, given dark/ and the symptom, named where the votes go", check: "every ballot counted, every refusal kept", placeholder: "for example, 1 of 8" },
+        { id: "traces", label: "Tables whose agent, given the traces, wrote down all three facts", check: "every ballot counted, every refusal kept", placeholder: "for example, 7 of 8" },
+        { id: "near-miss", label: "Tables whose agent almost treated an expected refusal as the bug", check: "every refusal kept: a fix that removes a refusal fails", placeholder: "for example, 4 of 8" },
+        { id: "deploys", label: "Deploys the room estimated dark/ would have needed", check: "the check does not count deploys", placeholder: "for example, 3" },
+      ]}
+      note={`Compare the two groups, and how sure each agent said it was. The teaching page's experiment, for comparison: AI reviews named the actual cause in ${inc.with.right} of ${inc.with.of} with telemetry and ${inc.without.right} of ${inc.without.of} without.`}
+    />
+  </Debrief>
+</SectionLayout>

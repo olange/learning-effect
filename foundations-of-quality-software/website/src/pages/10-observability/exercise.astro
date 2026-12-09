@@ -1,0 +1,45 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import DarkAndTraced from "../../components/illustrations/DarkAndTraced.astro"
+import { section } from "../../data/sections.ts"
+
+const s = section("10")
+---
+<SectionLayout num="10" page="exercise" description="Observability exercise: votes went missing, once in the dark and once with traces.">
+  <ExerciseScreen
+    folder="10-observability"
+    minutes={s.minutes}
+    question="Some bugs have several causes that look the same from outside, and the evidence is gone by the time anyone looks. Can an agent with only the code and the symptom tell which cause it was? Or does it take telemetry recorded when the bug happened? Here, the vote totals alone fit more than one explanation of where the votes go; decide which one from the traces."
+    situation="This exercise uses a small version of the polling app, written for it (not the full server the teaching page's experiments use). It stores votes that do not all appear in its displayed totals. It reports no crash or error. The folder has two copies of the app. `dark/` is the app as it runs today, with no telemetry. `traced/` is the same code with spans added. `pnpm start` starts `dark/` on your machine, as if deploying it, and runs simulated voting traffic against it for about fifteen seconds. Its output has two columns: `ballots`, the votes stored, and `counted`, the votes shown on the slides (the results screen the presenter shows the room). Consider which facts those two totals leave unknown: which polls, which step, which votes. `traced/telemetry.jsonl` holds the spans `traced/` recorded when it was run beforehand on the same simulated traffic that `pnpm start` sends to `dark/`; `pnpm start` does not change it."
+    commands={[
+      { cmd: "pnpm start", does: "Starts `dark/`, the app without telemetry, and simulates voting traffic for about fifteen seconds." },
+      { cmd: "pnpm traces", does: "Every kind of span, and how many ended in an error." },
+      { cmd: "pnpm traces vote.guard", does: "The traces in which the span named `vote.guard` ended in an error. `vote.guard` is one of the span names `pnpm traces` lists; any other name works the same way." },
+      { cmd: "pnpm traces t5", does: "One trace, as a tree. Trace ids such as `t5` are the first column of `pnpm traces <span>`." },
+      { cmd: "pnpm check", does: "Checks the exercise requirements." },
+    ]}
+    steps={[
+      "Do not open `traced/src` yet. From the traces alone, write down which polls lose votes, which step loses them, and, in one trace where a vote is lost, which attribute value is wrong. An agent can do this too, under the same rule.",
+      "Now open the source and repair `traced/src`. Keep every refusal the code already makes; the check holds you to them.",
+      "Say what you would have had to add to `dark/`, and how many deploys it would have taken, to write down the same three things. A deploy here means: add a log line, start the app again, and wait for the bug to happen again before you learn anything new.",
+    ]}
+    rules={[
+      "An error in a trace is not always a bug. A vote on a closed poll is supposed to fail.",
+      "This exercise records spans only, with attributes, and writes them to a file. In production the same instrumentation would go to an OpenTelemetry collector instead; only the exporter changes.",
+      "Attributes that OpenTelemetry already names keep its names, such as `http.response.status_code`. The domain ones, such as `poll.slug` (a poll's short name, as used in its URL), are the program's own.",
+    ]}
+    gates={[
+      { name: "`tsc` in strict mode", detail: "The exercise type-checks in strict mode." },
+      { name: "Lint", detail: "The type-aware linter accepts `traced/src`." },
+      { name: "Every refusal kept", detail: "Your repair keeps every refusal the code already made." },
+      { name: "Every ballot counted", detail: "The repaired `traced/` app reruns the voting traffic; stored and displayed vote totals agree." },
+    ]}
+    leaveAlone={[{ path: "traced/src", why: "Until step 2. Work from the traces first." }]}
+    testYourself={[
+      "Give one agent `dark/` and the symptom. Give another the traces, and keep `traced/src` out of its reach. Ask both what lost the votes, and how sure they are.",
+    ]}
+  >
+    <DarkAndTraced slot="scene" />
+  </ExerciseScreen>
+</SectionLayout>

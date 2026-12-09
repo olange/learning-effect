@@ -1,0 +1,129 @@
+---
+// The shell of every page: fonts, tokens, the header and the theme toggle.
+import { url } from "../lib/url.ts"
+import "@fontsource-variable/inter"
+import "@fontsource-variable/source-serif-4"
+import "@fontsource-variable/jetbrains-mono"
+import "../styles/tokens.css"
+import "../styles/base.css"
+import "../styles/components.css"
+import "../styles/illustrations.css"
+import ThemeToggle from "../components/ThemeToggle.astro"
+import DownloadButton from "../components/DownloadButton.astro"
+
+interface Props {
+  title: string
+  description?: string
+  /** Extra class on <body>, for page-level layout. */
+  bodyClass?: string
+}
+
+const { title, description = "Foundations of Quality Software, a workshop at Effect Days 2026.", bodyClass } = Astro.props
+const pageTitle = title === "Foundations of Quality Software" ? title : `${title} · Foundations of Quality Software`
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" href={url("/favicon.svg")} type="image/svg+xml" />
+    <title>{pageTitle}</title>
+    <script is:inline>
+      try {
+        const t = localStorage.getItem("workshop-theme")
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t
+      } catch {}
+    </script>
+  </head>
+  <body class={bodyClass}>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="site-title" href={url("/")}>
+        <span class="site-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 20V4M19 20V4M5 8h14M5 12h14M5 16h14" /></svg>
+        </span>
+        <span>Foundations of Quality Software</span>
+      </a>
+      <div class="site-actions">
+        <DownloadButton />
+        <slot name="actions" />
+        <ThemeToggle />
+      </div>
+    </header>
+    <slot />
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: var(--space-4);
+    top: -3rem;
+    z-index: 100;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-1);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .skip:focus {
+    top: var(--space-3);
+  }
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    max-width: var(--page);
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-5);
+  }
+  .site-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--ink);
+    font-size: var(--step--1);
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+  }
+  .site-title:hover {
+    color: var(--accent);
+  }
+  .site-mark {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .site-mark svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+  .site-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  @media (max-width: 560px) {
+    .site-header {
+      padding: var(--space-3) var(--space-4);
+    }
+    .site-title span:last-child {
+      max-width: 11rem;
+      line-height: 1.2;
+    }
+  }
+  :global(html.present) .site-header {
+    display: none;
+  }
+</style>

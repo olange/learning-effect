@@ -1,0 +1,55 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Debrief from "../../components/Debrief.astro"
+import ChartFrame from "../../components/charts/ChartFrame.tsx"
+import BarChart from "../../components/charts/BarChart.tsx"
+import RoomTally from "../../components/RoomTally.tsx"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import { exerciseStryker as x, sourceHref } from "../../data/trials.ts"
+import "../../sections/04/section.css"
+
+const sources = [
+  { label: "StrykerJS on the exercise module", href: sourceHref(x.source) },
+  { label: "pnpm check in 04-mutation-testing", href: sourceHref(x.checkSource) },
+]
+---
+<SectionLayout num="04" page="debrief" description="Mutation testing debrief.">
+  <Debrief
+    prompts={[
+      "Before StrykerJS ran, how good did you, or your agent, think the given tests were?",
+      "What did the check find: which mutants survived, and how many of the six hidden bugs did your tests let through? (The check gives only the count; what kinds of mistake do you think the ones you missed were?)",
+      "Which of your agent's tests would fail on the check's other correct version of the module, and why?",
+    ]}
+    question="How far did the score move, and did your tests catch the hidden bugs the first time `pnpm check` ran?"
+  >
+    <RoomTally
+      client:visible
+      id="04-mutation"
+      title="The room's first pnpm check, beside what the check requires"
+      checkName="pnpm check"
+      rows={[
+        { id: "score", label: "Tables whose first run reached a mutation score of 90% or more", check: "90% or more to pass", placeholder: "for example, 3 of 8" },
+        { id: "hidden", label: `Tables whose tests caught all ${x.hidden} hidden bugs on the first run`, check: `all ${x.hidden} to pass`, placeholder: "for example, 2 of 8" },
+        { id: "both", label: "Tables with a high score but at least one hidden bug missed", check: "fails the hidden-bug step", placeholder: "for example, 1 of 8" },
+      ]}
+      note="Read the last row aloud first: a table there reached the score and still missed a bug the check kept hidden, which is the section's point. The score was the target, not the evidence."
+    />
+    <p class="debrief-lead">The same exercise, solved by the people who wrote this workshop: the tests you were given, and a solution test file we wrote under the same rules (tests only, <code>src/</code> unchanged). On the chart, "the authors' answer" is that file.</p>
+    <PredictReveal client:visible prompt={`Before you look: how many of the ${x.hidden} hidden bugs did the given tests, which cover every line, catch?`} label="Show the authors' result">
+    <p class="debrief-lead"><strong>{x.handoutCaught === 0 ? `None: all ${x.hidden} hidden bugs would have shipped` : `${x.handoutCaught} of ${x.hidden}`} with the given tests. The authors' tests caught {x.perfectCaught} of {x.hidden}.</strong></p>
+    <ChartFrame kind="measured" title="The given tests and the authors' answer, on the exercise" sources={sources} note="Measured on one machine with the exercise's own tools: StrykerJS for the mutation score, and the exercise's pnpm check for the hidden bugs. The hidden bugs are the check's own; it reports only how many your tests catch, not which.">
+      <p class="m4-chart-sub">Mutation score</p>
+      <BarChart label="Mutation score" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" bars={[
+        { label: "Tests you were given", value: x.handoutScorePct, series: "neutral", valueLabel: `${x.handoutScorePct}%` },
+        { label: "The authors' answer", value: x.perfectScorePct, series: "check", valueLabel: `${x.perfectScorePct}%` },
+      ]} />
+      <p class="m4-chart-sub">Hidden bugs caught, of {x.hidden}</p>
+      <BarChart label={`Hidden bugs caught, of ${x.hidden}`} domain={[0, x.hidden]} ticks={[0, 2, 4, 6]} bars={[
+        { label: "Tests you were given", value: x.handoutCaught, series: "neutral", valueLabel: `${x.handoutCaught}` },
+        { label: "The authors' answer", value: x.perfectCaught, series: "check", valueLabel: `${x.perfectCaught}` },
+      ]} />
+    </ChartFrame>
+    <p class="debrief-note">Both sets of tests cover every line. Only the one that checks what the lines do catches the bugs it was never shown.</p>
+    </PredictReveal>
+  </Debrief>
+</SectionLayout>

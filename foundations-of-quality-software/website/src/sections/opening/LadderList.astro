@@ -1,0 +1,30 @@
+---
+// "What catches what", with the morning merged into it: one list of the day. Each rung names the
+// class of mistake it catches, one concrete example from its section's teaching demos, and, for a
+// section, its title, its exercise in one line, its minutes and a link.
+import { rungs } from "../../data/ladder.ts"
+import { sections, sectionHref } from "../../data/sections.ts"
+import { inline } from "../../lib/inline.ts"
+
+const rows = rungs.map((rung, i) => {
+  const s = sections.find((x) => x.num === rung.section)
+  return { i, rung, s, href: s?.ready ? sectionHref(s) : undefined }
+})
+---
+<ol class="rungs">
+  {rows.map(({ i, rung, s, href }) => (
+    <li class:list={["rung-row", { "is-reader": i === 0 }]}>
+      <span class="rung-num" aria-hidden="true">{s ? s.num : "·"}</span>
+      <div class="rung-text">
+        <span class="rung-name">
+          {href ? <a href={href}>{rung.label}</a> : rung.label}
+          {s && <span class="rung-section"> · section {s.num}, {s.title}</span>}
+        </span>
+        <p class="rung-catches">{rung.catches}</p>
+        <p class="rung-example" set:html={inline(`For example: ${rung.example}`)} />
+        {s && <p class="rung-exercise" set:html={inline(`Exercise: ${s.summary}`)} />}
+      </div>
+      {s && <span class="rung-min">{s.minutes} min exercise</span>}
+    </li>
+  ))}
+</ol>

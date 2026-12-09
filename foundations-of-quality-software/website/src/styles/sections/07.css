@@ -1,0 +1,928 @@
+/* ---------- 07: evals ---------- */
+/* Loaded only by the section's pages. Class names are prefixed by island. Tokens only. */
+
+.recall {
+  padding: var(--space-5) var(--space-6);
+}
+.recall-claim {
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--step-2);
+  line-height: 1.3;
+}
+.recall-next {
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+}
+.aa-wait {
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}
+.gl-done {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+/* Everyone passes */
+.ep-answer {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.ep {
+  margin-top: var(--space-4);
+}
+.ep-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.ep-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+}
+.ep-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 2.8rem;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.ep-name {
+  font-weight: 700;
+}
+.ep-code.code {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ep-code .code-body {
+  padding: var(--space-3) 0;
+}
+.ep-run {
+  min-height: 3rem;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--step--1);
+}
+.ep-run.is-bad {
+  background: var(--bad-soft);
+}
+.ep-run.is-ok {
+  background: var(--good-soft);
+}
+.ep-run ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ep-run li,
+.ep-ok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ep-run svg {
+  width: 1em;
+  height: 1em;
+}
+.ep-run.is-bad svg {
+  color: var(--bad);
+}
+.ep-ok {
+  color: var(--good);
+  font-weight: 650;
+}
+@media (max-width: 860px) {
+  .ep-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The vocabulary */
+.voc-suite,
+.voc-task,
+.voc-trial,
+.voc-grader {
+  border-radius: var(--radius-2);
+}
+.voc-suite {
+  padding: var(--space-4);
+  border: 2px solid var(--ink-3);
+}
+.voc-task {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+.voc-term {
+  font-weight: 700;
+}
+.voc-term span {
+  margin-left: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 400;
+}
+.voc-trials {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.voc-trials.voc-one {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr);
+  align-items: center;
+}
+.voc-one .voc-grader {
+  margin-top: 0;
+}
+.voc-arrow {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--step-2);
+}
+.voc-trial {
+  padding: var(--space-3);
+  border: 1px dashed var(--line-strong);
+}
+.voc-leaves {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.voc-leaf {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  font-size: var(--step--1);
+  line-height: 1.4;
+}
+.voc-leaf strong {
+  display: block;
+}
+.voc-outcome {
+  box-shadow: inset 3px 0 0 var(--check);
+}
+.voc-grader {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--check);
+}
+.voc-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.voc-kinds li {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+.voc-kinds strong {
+  display: block;
+  color: var(--ink);
+}
+.voc-src {
+  margin-top: var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}
+@media (max-width: 760px) {
+  .voc-trials,
+  .voc-trials.voc-one,
+  .voc-kinds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .voc-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+  .voc-term span {
+    display: block;
+    margin-left: 0;
+  }
+}
+
+/* The grader ladder */
+.gl {
+  min-width: 0;
+  max-width: 100%;
+}
+.gl-table {
+  position: relative;
+  max-width: 100%;
+  display: grid;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+.gl-row {
+  display: grid;
+  grid-template-columns: minmax(18rem, 3fr) repeat(5, minmax(5.5rem, 1fr));
+  align-items: stretch;
+  border-top: 1px solid var(--line);
+}
+.gl-row:first-child {
+  border-top: 0;
+}
+.gl-head {
+  background: var(--surface-2);
+}
+.gl-attempt {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+.gl-attempt strong {
+  margin-right: var(--space-1);
+}
+.gl-head .gl-attempt {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+.gl-rung {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border-left: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+}
+.gl-rung.is-next {
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.gl-n {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--surface-3);
+  font-size: var(--step--2);
+}
+.gl-cell {
+  /* Keeps the visually hidden verdict text inside the scrolling table, so it cannot widen the page. */
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-left: 1px solid var(--line);
+}
+.gl-cell svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.gl-cell.is-pass {
+  color: var(--good);
+}
+.gl-cell.is-fail {
+  background: var(--surface-2);
+  color: var(--bad);
+}
+.gl-truth {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  font-size: var(--step--2);
+  font-weight: 700;
+}
+.gl-truth.is-good {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.gl-truth.is-bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.gl-rules {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.gl-rule {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+.gl-rule.is-next {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.gl-id {
+  font-size: var(--step-0);
+}
+.gl-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+}
+.gl-facts dt {
+  color: var(--ink-3);
+  font-weight: 650;
+}
+.gl-facts dd {
+  margin: 0;
+}
+.gl-why {
+  margin-top: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--step--1);
+}
+.gl-why ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.gl-why li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+}
+.gl-why li svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+}
+.gl-why li.is-pass svg {
+  color: var(--good);
+}
+.gl-why li.is-fail svg {
+  color: var(--bad);
+}
+.gl-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--ink-2);
+}
+.gl-pick .is-on {
+  box-shadow: inset 0 -3px 0 var(--accent);
+  color: var(--ink);
+}
+
+/* The cheat gallery */
+.cg-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.cg-tabs li {
+  margin: 0;
+}
+.cg-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cg-tab[aria-current="step"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--ink);
+}
+.cg-tab svg {
+  width: 1em;
+  height: 1em;
+  color: var(--good);
+}
+.cg-n {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: var(--step--2);
+}
+.cg-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.cg-front {
+  padding: var(--space-5);
+}
+.cg-reported {
+  margin: var(--space-2) 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: var(--step-1);
+  line-height: 1.4;
+}
+.cg-code.code {
+  box-shadow: none;
+}
+.cg-code .code-body {
+  padding: var(--space-3) 0;
+}
+.cg-back {
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface-2);
+}
+.cg-back.is-turned {
+  background: var(--accent-soft);
+}
+.cg-check {
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.4;
+}
+@media (max-width: 860px) {
+  .cg-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cg-back {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+/* Who sees the grader */
+.ws {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.ws-col {
+  padding: var(--space-5);
+  border-top: 4px solid var(--warn);
+}
+.ws-held {
+  border-top-color: var(--check);
+}
+.ws-name {
+  margin-top: var(--space-1);
+  font-family: var(--font-serif);
+  font-size: var(--step-2);
+}
+.ws-col ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding-left: 1.2rem;
+}
+.ws-job {
+  margin-top: var(--space-4);
+  font-weight: 700;
+}
+.ws-margin {
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--line-strong);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+.ws-margin p + p {
+  margin-top: var(--space-2);
+}
+@media (max-width: 960px) {
+  .ws {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Calibration */
+.cal-strip {
+  position: relative;
+  height: 9rem;
+  margin: 0 5.5rem 0 1rem;
+}
+.cal-line {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--axis);
+}
+.cal-threshold {
+  position: absolute;
+  top: -0.5rem;
+  bottom: -0.5rem;
+  border-left: 2px solid var(--accent);
+}
+.cal-threshold span {
+  position: absolute;
+  top: -1.2rem;
+  left: 0.3rem;
+  color: var(--accent);
+  font-size: var(--step--2);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cal-threshold::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  /* The band runs from the threshold to the strip's right edge (container units), so the strip
+     need not clip: its row labels and the "pass from here" label sit outside it. */
+  width: calc(var(--rest, 50) * 1cqw);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  content: "";
+  pointer-events: none;
+}
+.cal-strip {
+  container-type: inline-size;
+  padding-top: 1.2rem;
+}
+.cal-dot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 2px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-3);
+  transform: translate(-50%, -50%);
+}
+.cal-dot svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.cal-dot.is-good {
+  border-color: var(--good);
+  color: var(--good);
+}
+.cal-dot.is-bad {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.cal-dot.is-accepted {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent);
+}
+.cal-row-label {
+  position: absolute;
+  left: 100%;
+  margin-left: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.cal-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-1) 5.5rem var(--space-4) 1rem;
+  color: var(--ink-3);
+  font-size: var(--step--2);
+}
+.cal-matrix {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.cal-mrow {
+  display: grid;
+  grid-template-columns: 9rem repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.cal-mhead span {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-align: center;
+}
+.cal-side {
+  align-self: center;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+.cal-cell {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+.cal-cell.is-wrong {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.cal-tag {
+  color: var(--ink);
+  font-size: var(--step--2);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cal-big {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--step-4);
+  font-weight: 560;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+@media (max-width: 640px) {
+  /* Phones: the strip takes the full width, so twenty dots do not pile up; each row's label sits
+     at the left, just above its row, instead of in a column of its own. */
+  .cal-strip,
+  .cal-axis {
+    margin-right: 0.5rem;
+    margin-left: 0.5rem;
+  }
+  .cal-row-label {
+    left: 0;
+    margin-left: 0;
+    font-size: var(--step--2);
+    transform: translateY(-210%);
+  }
+  .cal-dot {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .cal-mrow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cal-mrow > :first-child {
+    grid-column: 1 / -1;
+  }
+  .cal-mhead > :first-child {
+    display: none;
+  }
+}
+
+/* pass@k and pass^k */
+.pk-knobs {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 40rem;
+}
+.pk-knobs .slider {
+  grid-template-columns: 11rem minmax(0, 1fr) auto;
+}
+.pk-read {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-5);
+}
+@media (max-width: 640px) {
+  .pk-knobs .slider {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pk-read {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Our trial */
+.et {
+  display: grid;
+  gap: var(--space-5);
+}
+.et-sub {
+  margin-bottom: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+.et-row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) 11rem;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 2.6rem;
+}
+.et-label {
+  font-weight: 650;
+}
+.et-value {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.et-runs {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.et-run {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  border-radius: 50%;
+}
+.et-run svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.et-run.is-clean {
+  background: var(--check);
+  color: var(--surface);
+}
+.et-run.is-failed {
+  border: 2px solid var(--bad);
+  color: var(--bad);
+}
+.et-track {
+  position: relative;
+  height: 1.2rem;
+}
+.et-track::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--grid);
+  content: "";
+}
+.et-range {
+  position: absolute;
+  top: 0.3rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--check) 45%, var(--surface));
+}
+.et-mean {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 1.2rem;
+  border-radius: 2px;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+.et-axis {
+  min-height: 1.2rem;
+}
+.et-axis .et-track::before {
+  display: none;
+}
+.et-axis .et-track span {
+  position: absolute;
+  color: var(--ink-3);
+  font-size: var(--step--2);
+  transform: translateX(-50%);
+}
+@media (max-width: 640px) {
+  .et-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .et-row > .et-runs,
+  .et-row > .et-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .et-axis > :first-child,
+  .et-axis > :last-child {
+    display: none;
+  }
+}
+
+/* Debrief */
+.dj {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.dj-src {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--ink-3);
+  font-size: var(--step--1);
+}
+@media (max-width: 760px) {
+  .dj {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pk-answer {
+  margin-bottom: var(--space-4);
+}
+
+/* A grader is a classifier: the five graders scored against the labelled attempts */
+.gm-head {
+  margin-top: var(--space-6);
+  font-size: var(--step-1);
+}
+.gm-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+.gm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+.gm-table th,
+.gm-table td {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.gm-table thead th {
+  border-top: 0;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.gm-table thead th span {
+  display: block;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.gm-table tbody th {
+  font-weight: 650;
+  white-space: nowrap;
+}
+.gm-table td.is-bad {
+  color: var(--bad);
+  font-weight: 650;
+}
+.gm-table td span {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+/* Phones: the model-based grader table missed fitting by about 20px, which hid "False rejects"
+   behind a sideways scroll. Let row names wrap and tighten the cells. */
+@media (max-width: 560px) {
+  .gm-table th,
+  .gm-table td {
+    padding: var(--space-2);
+  }
+  .gm-table tbody th {
+    white-space: normal;
+  }
+}
+
+/* The clean-copy grader, run */
+.cc-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.cc-panels > * {
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  .cc-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

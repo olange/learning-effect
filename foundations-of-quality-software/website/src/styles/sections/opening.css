@@ -1,0 +1,213 @@
+/* ---------- Opening: review again, check again ---------- */
+.again {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.again-col {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--reader);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+.again-check {
+  border-top-color: var(--check);
+}
+.again-who {
+  margin: 0;
+  font-weight: 650;
+}
+.again-col .btn {
+  justify-self: start;
+}
+.again-out {
+  margin: 0;
+  min-height: 3.2em;
+  color: var(--ink-2);
+}
+/* The numbered bugs on their own line under the sentence, in both columns: inline, they sat
+   beside "Run 2: found 5 of 5" on the right but wrapped under the longer sentence on the left. */
+.again-bugs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.again-bug {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+.again-bug.is-found {
+  background: var(--ink);
+  color: var(--bg);
+}
+.again-bug.is-missed {
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+@media (max-width: 640px) {
+  .again {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Which bug each review found */
+.grid-wrap {
+  overflow-x: auto;
+}
+.review-grid {
+  border-collapse: collapse;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.review-grid th,
+.review-grid td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  white-space: nowrap;
+}
+.review-grid tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+.review-grid thead th {
+  color: var(--ink-3);
+  font-weight: 700;
+}
+.review-grid tr.is-check th,
+.review-grid tr.is-check td {
+  border-top: 2px solid var(--line-strong);
+}
+.cell-found {
+  font-weight: 800;
+}
+.cell-missed {
+  color: var(--ink-3);
+}
+.cell-total {
+  font-weight: 650;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The two experiments in one figure. */
+.spread-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+/* Two plots side by side in a reading-width beat: each label goes above its axis, so the axis
+   gets the plot's full width. Beside a 13rem label the axis was 170 px, and three dots for 12, 13
+   and 14 of 20 ran into one blob. */
+.spread-pair .dot-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+@media (max-width: 900px) {
+  .spread-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Opening: the ladder, with the morning merged into it ---------- */
+.rungs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rung-row {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+.rung-row.is-reader {
+  background: var(--surface-2);
+}
+.rung-num {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 750;
+  font-size: var(--step--1);
+}
+.rung-row.is-reader .rung-num {
+  background: var(--line-strong);
+  color: var(--ink);
+}
+.rung-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.rung-name {
+  font-weight: 700;
+}
+.rung-name a {
+  color: inherit;
+}
+.rung-section {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.rung-catches,
+.rung-example,
+.rung-exercise {
+  margin: 0;
+  font-size: var(--step--1);
+}
+.rung-example {
+  color: var(--ink-2);
+}
+.rung-exercise {
+  color: var(--ink-3);
+}
+.rung-min {
+  color: var(--ink-3);
+  font-size: var(--step--1);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .rung-row {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+  }
+  .rung-min {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Opening: before you start ---------- */
+.before {
+  margin-top: var(--space-8);
+  max-width: 72ch;
+}
+.before p {
+  margin: 0 0 var(--space-4);
+}

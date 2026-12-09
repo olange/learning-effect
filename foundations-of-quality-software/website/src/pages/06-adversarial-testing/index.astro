@@ -1,0 +1,140 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Beat from "../../components/Beat.astro"
+import CodePanel from "../../components/CodePanel.astro"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import ConceptQuestion from "../../components/ConceptQuestion.tsx"
+import TriageBill from "../../sections/06/TriageBill.tsx"
+import AttackAnatomy, { type AttackRun } from "../../sections/06/AttackAnatomy.tsx"
+import StringInspector from "../../sections/06/StringInspector.tsx"
+import ClaimToAttack from "../../sections/06/ClaimToAttack.tsx"
+import ReviewList from "../../sections/06/ReviewList.tsx"
+import Overfit, { type Repairer, type Verdict } from "../../sections/06/Overfit.tsx"
+import AttackerDefender from "../../sections/06/AttackerDefender.tsx"
+import { highlight } from "../../lib/highlight.ts"
+import { inline } from "../../lib/inline.ts"
+import { slice, snippet } from "../../lib/snippets.ts"
+import { agenticPbt, curlBounty } from "../../data/trials.ts"
+import { rungs } from "../../data/ladder.ts"
+import { section, sectionHref } from "../../data/sections.ts"
+import "../../styles/sections/06.css"
+
+const s = section("06")
+const previous = rungs[s.rung - 1]
+
+// The anatomy of an attack: four attacks, run on the original and on one repair by Node at build time.
+const attacks = (snippet("06/attack").run?.stdout ?? "").split("\n").filter(Boolean).map((line) => JSON.parse(line) as AttackRun)
+
+// Overfitting the repair: two repairers, three known attacks, seven held out.
+type Row = { set: "seen" | "held-out"; original: Verdict; patched: Verdict; fixed: Verdict }
+const rows = (snippet("06/overfit").run?.stdout ?? "").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Row)
+const repairer = async (id: "patched" | "fixed", name: string): Promise<Repairer> => ({
+  id,
+  name,
+  html: await highlight(slice("06/overfit", id).code),
+  seen: rows.filter((r) => r.set === "seen").map((r) => r[id]),
+  heldOut: rows.filter((r) => r.set === "held-out").map((r) => r[id]),
+})
+const repairers = [await repairer("patched", "Repairer 1 patches each input"), await repairer("fixed", "Repairer 2 implements the rule")]
+
+// The state and time regions: two attacks, run by Node at build time (snippet 06/regions).
+const regionsOut = (snippet("06/regions").run?.stdout ?? "").trim()
+if (!regionsOut.includes("2 succeeded") || !regionsOut.includes("status is cancelled")) throw new Error("06/regions: its output changed; update the answer sentence.")
+
+
+const options = [
+  { id: "a", html: inline("The renewal rule is right for every loan the library has.") },
+  { id: "b", html: inline("The colleague's expectation must be wrong, so fix the test.") },
+  { id: "c", html: inline("The code is right on this one loan; other loans are untested.") },
+  { id: "d", html: inline("The attack is worthless, so delete it from the test suite.") },
+]
+---
+<SectionLayout num="06" page="teach" description="Adversarial testing: accept a bug claim only as a test that fails, aim attacks where bugs live, and judge a repair with attacks it has not seen.">
+  <Beat id="recall" core title="What did properties catch?" kicker="From last time">
+    <p slot="lead">Thirty seconds, before the new technique. In section 05 a generator chose the inputs at random, with some bias towards edge cases. This section chooses inputs on purpose.</p>
+    <p class="caption">Parts of this page marked <strong>Core</strong> are the ones we keep when the session runs short; the others go deeper.</p>
+    <PredictReveal client:visible mode="discuss" prompt="With your neighbour: a generator of whole numbers almost never draws exactly 5000, yet a subtotal of exactly $50.00 is where a shipping rule changes. Name another input like that, rare at random but obvious from the rules. Then open our notes and compare.">
+      <div class="recall">
+        <p class="recall-claim">An input that is rare at random but obvious to a person who reads the rules.</p>
+        <p class="recall-next">For example: the exact limit in a rule, such as February 29 for a date or the 11th item when the limit is 10; a look-alike Cyrillic letter in <code>paypal</code>; an order cancelled after it shipped; the same coupon redeemed from two tabs at once. A generator of integers hits one exact value about once in thousands of draws, and a generator of strings almost never produces a Cyrillic letter inside a Latin word. Adversarial testing aims at such inputs deliberately, then proves each problem with a failing test. On the opening page's "What catches what" ladder (repeated in the strip at the top of this page), the last rung was <strong>{previous?.label}</strong>; this section adds the next one.</p>
+      </div>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="triage-bill" title="What a list of findings costs" kicker="Try it" wide>
+    <p slot="lead">curl, the command-line transfer tool, paid for security reports from {curlBounty.started} until {curlBounty.ended}, when its maintainer, Daniel Stenberg, stopped the bounty after {curlBounty.confirmedVulnerabilities} confirmed vulnerabilities and over ${curlBounty.paidUsd.toLocaleString("en-US")} paid. Until 2025, somewhere north of {curlBounty.confirmedBeforePct}% of reports were real; in 2025, with what he called "an explosion in AI slop reports", fewer than {curlBounty.confirmed2025Pct}% were (<a href={curlBounty.source.url}>{curlBounty.source.by}, "{curlBounty.source.title}"</a>). Every report was a claim that someone had to read, reproduce and answer. The calculator starts from curl's rate before 2025; switch to 2025's and compare checking unsupported claims by hand with reading reports that each come with a failing test.</p>
+    <TriageBill client:visible curlBeforePct={curlBounty.confirmedBeforePct} curl2025Pct={curlBounty.confirmed2025Pct}>
+      <div class="tb-note card">
+        <p class="eyebrow">A test is not enough on its own</p>
+        <p>An agent at Anthropic wrote and ran property tests on over {agenticPbt.packages} Python packages and wrote {agenticPbt.reports} bug reports, each after a test of its own failed. Of {agenticPbt.reviewed} checked by hand, {agenticPbt.validPct}% were real bugs, and {agenticPbt.reportablePct}% were worth sending to maintainers. So the total for failing tests still includes the minutes to read each one.</p>
+        <p class="tb-src">Source: <a href={agenticPbt.source.url}>{agenticPbt.source.title}</a>, {agenticPbt.source.date}; <a href={agenticPbt.paper.url}>the paper</a>.</p>
+      </div>
+    </TriageBill>
+    <p class="caption">The total "Running and reading every claim as a failing test" assumes every claim arrives as a test, and still counts the minutes to read each one, because a failing test can be wrong, as the note shows.</p>
+  </Beat>
+
+  <Beat id="anatomy" core title="An attack is a test that fails" wide>
+    <p slot="lead">A bug-reproducing test specifies an input and the result required by a documented rule. It must fail on the faulty implementation. Compare four proposed tests of a shop's rules, then run them against the original code and a repair. The repair, in the code panel's second tab, changes <code>&gt;</code> to <code>&gt;=</code> in <code>shipping</code> and leaves <code>accepts</code> as it was.</p>
+    <CodePanel views={[{ snippet: "06/attack", region: "original", label: "shop.ts" }, { snippet: "06/attack", region: "repair", label: "The repair" }]} />
+    <AttackAnatomy client:visible attacks={attacks} after={'Look at where D landed. Its author read "or more" as "more than", so the test passed on the bug and fails on the fix. B landed in "Not fixed yet" for the other reason: its expectation is right, but the repair changed only shipping, so accepts(0) is still true. The rule "1 to 10 items" needs its own repair.'} />
+    <p class="caption">Output captured from Node when this site was built.</p>
+  </Beat>
+
+  <Beat id="claim-to-attack" core title="From a claim to an attack" kicker="Try it" wide>
+    <p slot="lead">A new part of the shop: its coupon code, <code>discountCents(subtotal, codes)</code>. The rules: SAVE10 takes 10% off an order of $20.00 or more; a code counts once per order, however often it is entered; any other code gives nothing. A code review came back with three sentences about it, and a sentence is not yet evidence. For each one, write the attack: a subtotal, the codes entered, and the discount the rules require. Then run it on the code, in your browser. The widget checks your expected value against the rules first. A test with the right expectation that fails, on an input that tries the claim, demonstrates it; one that fails on an input that misses the claim is off target; one that passes shows no bug. (The code breaks some of these rules on purpose; that is this example's own doing.)</p>
+    <ClaimToAttack client:visible />
+    <p class="caption">Not every claim survives being written down: an attack that passes on the code means the claim is a false alarm, or the input misses the bug, and the rule decides which. That is the small-scale version of the note in "What a list of findings costs", where {100 - agenticPbt.validPct}% of the checked reports were not real bugs: a claim, even with a test attached, is worth only what the test shows when it runs.</p>
+  </Beat>
+
+  <Beat id="review-list" title="A review list, written as attacks" kicker="Try it" wide>
+    <p slot="lead">The exercise asks which works better: a reviewer's list of bugs, or the same claims as failing tests. Here is that comparison on the coupon code. A second reviewer handed in five new sentences. Each is written below as an attack, with the discount the written rules give as its expectation, so only the code decides.</p>
+    <ReviewList client:visible />
+  </Beat>
+
+  <Beat id="string-inspector" title="How long is a string?" kicker="Try it" wide>
+    <p slot="lead">Bugs hide in four regions of the input, and an attack should aim at each: <strong>boundaries</strong> (0, 1, the limit and one either side of it); <strong>text</strong> (Unicode, case, look-alike letters, text direction); <strong>state and history</strong> (first, last, empty, full, and what happened before, such as cancelling an order after it shipped); and <strong>time and concurrency</strong> (clocks, retries, two people at once). This inspector explores the text region. A string's length depends on what you count: UTF-8 bytes, UTF-16 code units, Unicode code points, or grapheme clusters. JavaScript's <code>.length</code> counts UTF-16 code units. Predict its result for an example, then compare the four measurements and read the example as an attack.</p>
+    <StringInspector client:visible />
+    <p class="caption">The examples show the main ways text misleads: a count that differs from what a person sees (the flag, the skin-tone modifier, the Devanagari word), a size in bytes that differs from the count (the CJK characters), and strings that look the same but are not (the look-alike letter, é written two ways, the ohm sign) or display differently from what they are (the right-to-left override). Then type your own. Each row is one code point, with its Unicode name.</p>
+  </Beat>
+
+  <Beat id="state-and-time" title="Attacks on state and on time" kicker="Try it" wide>
+    <p slot="lead">The shop showed the boundaries region, and the inspector the text region. The other two regions need code with a past or with two callers at once. Here are two rules, code that breaks each on purpose (this example's own mistakes), and one attack for each, written to run.</p>
+    <div class="rg-panels">
+      <CodePanel snippet="06/regions" region="state" title="regions.ts: state and history" static />
+      <CodePanel snippet="06/regions" region="time" title="regions.ts: time and concurrency" static />
+    </div>
+    <PredictReveal client:visible prompt="Before you run them: for the coupon, how many of the two redeems at once will succeed?" label="Run both attacks">
+      <p class="caption"><strong>Both attacks fail on this code, so both bugs are demonstrated: the shipped order is cancelled, and both redeems succeed.</strong> Each redeem checks the coupon before either has recorded it, because the lookup waits; that gap only shows when two calls overlap, which is why an attack has to aim at it.</p>
+      <pre class="ad-diff ad-out" aria-label="Output, captured from Node when the site was built">{regionsOut}</pre>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="overfitting" core title="Two repairs, both green" wide>
+    <p slot="lead">The shop accepts quantities written as digits representing a whole number from 1 to 10. Three tests fail on the original implementation. A <strong>repairer</strong> is whoever fixes the code, a person or an agent; here two repairers, each told only to make the three failing tests pass, wrote the two repairs below (we wrote both as a teaching example). The next part, "Give the two jobs to two agents", describes the role when an agent plays it. Compare the two repairs, then evaluate them on seven more attacks. Those seven are <strong>held out</strong>: written in advance and kept from both repairers until the end, so neither repair could be fitted to them.</p>
+    <CodePanel snippet="06/overfit" region="original" title="quantity.ts, as it was" />
+    <Overfit client:visible repairers={repairers} />
+    <p class="caption">Additional tests help distinguish an implementation of the rule from a fix for just the demonstrated inputs. The displayed output was captured from Node at build time.</p>
+  </Beat>
+
+  <Beat id="attacker-defender" title="Give the two jobs to two agents" wide>
+    <p slot="lead">One agent attacks and one repairs, in separate sessions. Neither can undo the other's work, and neither sees the held-out attacks. Below the two roles is what happens without the split.</p>
+    <AttackerDefender />
+    <p class="caption">The split exists because of the last card: an agent that may both write the tests and change the code can always reach green by weakening the tests.</p>
+  </Beat>
+
+  <Beat id="concept-question" core title="An attack that passes" kicker="Vote">
+    <ConceptQuestion
+      client:visible
+      id="06-passes-one-loan"
+      question="A colleague writes an attack on section 04's library rule: a loan with one renewal, 3 days overdue and no holds should renew. It passes on the code as it is, and they say it proves the renewal rule works. An attack passes on the original code: what has it proved?"
+      options={options}
+      answer="c"
+      why="C. The rule says this loan renews, the code renews it, so the code is right on this input, and on no other input the test tried. A is the colleague's reading, and the tempting one: one passing loan says nothing about the loan exactly 7 days overdue, or the one with two renewals, where a bug would live. B gets it backwards: the expectation matches the rule, so the test is right, not wrong. D throws away a correct test: it found no bug, but it guards this case from now on, as a regression test."
+    />
+  </Beat>
+
+  <Beat id="your-turn" core title="Your turn" kicker="Exercise">
+    <p slot="lead">The exercise accepts words for an audience word cloud, but one displayed bubble is blank. Test the documented input rules, reproduce each bug with a failing test, then repair the implementation.</p>
+    <p><a class="btn btn-primary btn-lg" href={sectionHref(s, "exercise")}>Open the exercise</a></p>
+  </Beat>
+</SectionLayout>

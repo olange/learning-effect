@@ -1,0 +1,26 @@
+---
+// Three causes that all end in the same number.
+const causes = [
+  { title: "A bank declines more cards", detail: "The shop refuses correctly. Fewer orders." },
+  { title: "The 13:00 release breaks one way to pay", detail: "Those checkouts crash. Fewer orders." },
+  { title: "A popular item sells out", detail: "Carts can't be filled. Fewer orders." },
+]
+---
+<div class="sym">
+  <ol class="sym-causes">
+    {causes.map((c, i) => (
+      <li class="sym-cause card">
+        <span class="sym-n" aria-hidden="true">{i + 1}</span>
+        <p class="sym-title">{c.title}</p>
+        <p class="sym-detail">{c.detail}</p>
+      </li>
+    ))}
+  </ol>
+  <svg class="sym-funnel" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M50 0 L150 52 M150 0 L150 52 M250 0 L150 52" />
+  </svg>
+  <div class="sym-result one-dash">
+    <p class="one-dash-title">what the dashboard shows, in all three</p>
+    <p class="one-dash-line"><span>fewer orders than checkouts</span></p>
+  </div>
+</div>

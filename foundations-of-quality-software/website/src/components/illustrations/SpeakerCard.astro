@@ -1,0 +1,63 @@
+---
+// Section 04's scene: the speaker's feedback card twice, hidden until enough people answer, then
+// shown with its headline, and beside them the first thing `pnpm start` reports: full coverage
+// against a low mutation score. The headlines follow the format the module's rules state; no bug
+// is drawn, and no survivor's content is shown. The numbers come from trials.ts.
+import { exerciseStryker as x } from "../../data/trials.ts"
+
+const killed = Math.round((x.valid * x.handoutScorePct) / 100)
+const unnoticed = x.valid - killed
+---
+<svg class="illo" viewBox="0 0 540 220" role="img" aria-label={`Two example cards. While hidden: 3 more responses needed. Once shown: NPS +40 from 10 responses (average 8.2). Beside them, what pnpm start reports first: lines and branches 100% covered, mutation score ${x.handoutScorePct}%, ${unnoticed} of ${x.valid} changes unnoticed.`}>
+  <!-- hidden card -->
+  <rect x="14" y="40" width="154" height="140" rx="10" class="illo-paper" />
+  <rect x="34" y="62" width="70" height="10" rx="3" class="illo-thin" />
+  <rect x="66" y="104" width="50" height="36" rx="7" class="illo-line" />
+  <path d="M77 104v-8a14 14 0 0 1 28 0v8" class="illo-line" />
+  <text x="91" y="164" text-anchor="middle" class="sc-text">3 more responses needed</text>
+  <text x="91" y="28" text-anchor="middle" class="sc-cap">Example: while hidden</text>
+  <!-- shown card -->
+  <rect x="192" y="40" width="154" height="140" rx="10" class="illo-paper" />
+  <rect x="212" y="62" width="70" height="10" rx="3" class="illo-thin" />
+  <path d="M220 136v-18M236 136v-30M252 136v-44M268 136v-36M284 136v-22M300 136v-50M316 136v-40" class="illo-bar" />
+  <path d="M212 140h116" class="illo-thin" />
+  <text x="269" y="160" text-anchor="middle" class="sc-text">NPS +40 from 10 responses</text>
+  <text x="269" y="173" text-anchor="middle" class="sc-text">(average 8.2)</text>
+  <text x="269" y="28" text-anchor="middle" class="sc-cap">Example: once shown</text>
+  <!-- what pnpm start reports first -->
+  <rect x="370" y="40" width="156" height="140" rx="10" class="illo-paper" />
+  <text x="384" y="66" class="sc-text">lines 100%</text>
+  <text x="384" y="84" class="sc-text">branches 100%</text>
+  <path d="M384 96h128" class="illo-thin" />
+  <text x="384" y="118" class="sc-big">score {x.handoutScorePct}%</text>
+  <text x="384" y="138" class="sc-text">{unnoticed} of {x.valid} changes</text>
+  <text x="384" y="152" class="sc-text">went unnoticed</text>
+  <text x="384" y="168" class="sc-small">({x.mutants} made, 1 marked equivalent)</text>
+  <text x="448" y="28" text-anchor="middle" class="sc-cap">pnpm start, first run</text>
+</svg>
+<style>
+  .sc-cap {
+    fill: var(--ink-3);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .sc-text {
+    fill: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .sc-small {
+    fill: var(--ink-3);
+    font-family: var(--font-sans);
+    font-size: 9px;
+    font-weight: 600;
+  }
+  .sc-big {
+    fill: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+  }
+</style>

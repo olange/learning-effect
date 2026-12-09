@@ -1,0 +1,72 @@
+---
+// The full ladder as a picture: one rung per section, climbing in day order from the bottom. Each
+// rung shows the defect class it is built for, the measured cost of one run on a log-scale bar
+// (or that it runs during an investigation), and the effort of writing it, which is the authors'
+// judgement. Where an AI review was timed on the same bugs, a second, fainter bar shows its time,
+// with what each found. At the top, the part no check owns: whether it is the right thing to build.
+import { rungs } from "../../data/ladder.ts"
+import { sections, sectionHref } from "../../data/sections.ts"
+import { classes, costs, setupCost } from "./costs.ts"
+
+const LOW = 0.5
+const HIGH = 300
+const pos = (s: number) => (Math.log10(s / LOW) / Math.log10(HIGH / LOW)) * 100
+const ticks = [1, 10, 100]
+
+const rows = rungs
+  .map((r, i) => {
+    const s = sections.find((x) => x.num === r.section)
+    const owns = classes.filter((c) => c.cells[i] === "owns").map((c) => c.name)
+    const c = costs[i]
+    return { i, r, s, href: s && s.ready ? sectionHref(s) : undefined, owns, c, setup: setupCost[i] }
+  })
+  .filter((x) => x.i > 0)
+  .reverse()
+const reading = classes.filter((c) => c.cells[0] === "owns").map((c) => c.name)
+---
+<figure class="lp">
+  <div class="lp-top card">
+    <p class="lp-top-label">Reading: what no check owns</p>
+    <p>{reading.join("; ")}. Only a person can judge it, by reading and asking.</p>
+  </div>
+  <ol class="lp-rungs">
+    {rows.map(({ r, s, href, owns, c, setup }) => (
+      <li class="lp-rung card">
+        <div class="lp-name">
+          {s && <span class="lp-num">{s.num}</span>}
+          {href ? <a href={href}>{r.label}</a> : <span>{r.label}</span>}
+        </div>
+        <p class="lp-owns">{owns.join("; ")}</p>
+        <div class="lp-cost">
+          {c?.check?.high !== undefined ? (
+            <>
+              <span class="lp-track" aria-hidden="true"><span class="lp-bar" style={`width: ${Math.max(2, pos(c.check.high))}%`} /></span>
+              <span class="lp-text">check, one run: {c.check.text}{c.found && `, found ${c.found.check}`}</span>
+              {c.read?.high !== undefined && (
+                <>
+                  <span class="lp-track" aria-hidden="true"><span class="lp-bar lp-bar-review" style={`width: ${Math.max(2, pos(c.read.high))}%`} /></span>
+                  <span class="lp-text">{c.reviewer ?? "AI review"}, same bugs: {c.read.text}{c.found && `, found ${c.found.review}`}</span>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <span class="lp-track lp-track-none" aria-hidden="true" />
+              <span class="lp-text">{c?.short ?? "not timed"}</span>
+            </>
+          )}
+        </div>
+        {setup && <p class="lp-setup"><span class="lp-tag">To write</span> {setup}</p>}
+      </li>
+    ))}
+  </ol>
+  <div class="lp-axis" aria-hidden="true">
+    <span />
+    <span />
+    <span class="lp-axis-track">
+      {ticks.map((t) => <i style={`left: ${pos(t)}%`}>{t} s</i>)}
+    </span>
+    <span />
+  </div>
+  <figcaption class="caption">Climb from the bottom, in the order of the day. The bars are on one log scale from {LOW} s to {HIGH} s: the solid bar is one run of the check, the fainter bar one AI review of the same bugs, where the authors timed both; “found” counts the bugs each caught (one number per review). Each rung moves one kind of defect from unaided reading to a check or to recorded evidence. From Attacks up, a person still investigates, but with a failing test, a replay or traces in hand; what is left at the top only a person can judge. Run times are measured, on different code for different rungs (“What catches what, with costs” above says which), so they show the shape of the climb, not a ranking. “To write” is the authors' judgement of the effort of setting each check up, not a measurement.</figcaption>
+</figure>

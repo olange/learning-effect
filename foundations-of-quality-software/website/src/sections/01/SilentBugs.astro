@@ -1,0 +1,41 @@
+---
+// Two silent bugs side by side: a catch-all that turns every failure into defaults, and a result
+// nobody looks at. Both outputs are what Node printed when the site was built.
+import CodePanel from "../../components/CodePanel.astro"
+import RunPanel from "../../components/RunPanel.tsx"
+import { snippet } from "../../lib/snippets.ts"
+
+const lines = (key: string, file: string) => {
+  const run = snippet(key).run
+  return [
+    { text: `node ${file}`, tone: "cmd" as const },
+    ...(run?.stdout ?? "").split("\n").map((text) => ({ text, tone: "out" as const, pause: 500 })),
+  ]
+}
+---
+<div class="silent">
+  <div class="silent-case">
+    <p class="silent-name"><span class="silent-n">1</span>Catches everything</p>
+    <CodePanel snippet="01/catch-all" region="load" title="config.ts" static />
+    <RunPanel
+      client:visible
+      title="config.ts"
+      lines={lines("01/catch-all", "config.ts")}
+      prompt="Three broken inputs, shown at the bottom of the code: the key server misspelled as sever, a file the program has no permission to read, and limits set to null. What does loadConfig return for each?"
+      answer="All three return defaults, port 3000 and upload 10 MB. Each broken input throws inside the try (reading .port of a missing server, the permission error, reading .upload of null), and the catch turns all three into the same silent success. Nobody is told the configuration was wrong."
+      note="Output captured from Node when the site was built."
+    />
+  </div>
+  <div class="silent-case">
+    <p class="silent-name"><span class="silent-n">2</span>Catches nothing</p>
+    <CodePanel snippet="01/ignored" region="save" title="notes.ts" static />
+    <RunPanel
+      client:visible
+      title="notes.ts"
+      lines={lines("01/ignored", "notes.ts")}
+      prompt="The disk is full. What does the user see, and what is on disk?"
+      answer="The user sees “Saved.”, and nothing is on disk. writeNote returned a failure, and saveNote never looked at it."
+      note="Output captured from Node when the site was built."
+    />
+  </div>
+</div>

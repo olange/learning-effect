@@ -1,0 +1,34 @@
+---
+// Section 02's scene: a phone, a database, a slide and a dashboard, each telling a different
+// story about the same afternoon, in the words `pnpm start` prints. Line art on a 2px stroke. It
+// shows the disagreement, not its cause.
+---
+<svg class="illo" viewBox="0 0 360 220" role="img" aria-label="Four views of the same votes that disagree: a phone says counted, the database has no rows, the slide shows something unexpected, and the dashboard lists refused votes">
+  <!-- phone -->
+  <rect x="14" y="40" width="52" height="92" rx="9" class="illo-line" />
+  <path d="M32 48h16" class="illo-thin" />
+  <rect x="23" y="66" width="34" height="10" rx="3" class="illo-fill" />
+  <rect x="23" y="82" width="34" height="10" rx="3" class="illo-thin" />
+  <!-- database -->
+  <ellipse cx="116" cy="52" rx="32" ry="10" class="illo-line illo-report" />
+  <path d="M84 52v64c0 6 14 10 32 10s32-4 32-10V52" class="illo-line" />
+  <path d="M84 74c0 6 14 10 32 10s32-4 32-10M84 96c0 6 14 10 32 10s32-4 32-10" class="illo-thin" />
+  <!-- slide -->
+  <rect x="170" y="30" width="96" height="66" rx="6" class="illo-line" />
+  <path d="M218 96v14M200 110h36" class="illo-line" />
+  <path d="M186 82V64M202 82V50M218 82V70M234 82V58M250 82V74" class="illo-bar" />
+  <!-- dashboard -->
+  <rect x="284" y="36" width="62" height="96" rx="6" class="illo-line" />
+  <path d="M294 56h42M294 72h30M294 88h42M294 104h22" class="illo-thin" />
+  <path d="M294 120h14" class="illo-line" />
+  <!-- labels -->
+  <text x="40" y="160" text-anchor="middle" class="illo-word">phone</text>
+  <text x="116" y="160" text-anchor="middle" class="illo-word">database</text>
+  <text x="218" y="160" text-anchor="middle" class="illo-word">slides</text>
+  <text x="315" y="160" text-anchor="middle" class="illo-word">dashboard</text>
+  <!-- what each one says -->
+  <text x="40" y="184" text-anchor="middle" class="illo-word illo-claim">“counted”</text>
+  <text x="116" y="184" text-anchor="middle" class="illo-word illo-claim">no rows</text>
+  <text x="218" y="184" text-anchor="middle" class="illo-word illo-claim">?</text>
+  <text x="315" y="184" text-anchor="middle" class="illo-word illo-claim">2 refused</text>
+</svg>

@@ -1,0 +1,257 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Beat from "../../components/Beat.astro"
+import CodePanel from "../../components/CodePanel.astro"
+import RunPanel from "../../components/RunPanel.tsx"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import ConceptQuestion from "../../components/ConceptQuestion.tsx"
+import Scoreboard from "../../components/Scoreboard.astro"
+import Laws from "../../sections/05/Laws.tsx"
+import FindTheLaw from "../../sections/05/FindTheLaw.tsx"
+import GenerateRecord from "../../sections/05/GenerateRecord.tsx"
+import Shrink from "../../sections/05/Shrink.tsx"
+import Gotchas from "../../sections/05/Gotchas.tsx"
+import Steps from "../../sections/05/Steps.tsx"
+import RuleToProperty, { type CandidateResult } from "../../sections/05/RuleToProperty.tsx"
+import { highlight } from "../../lib/highlight.ts"
+import { slice, snippet } from "../../lib/snippets.ts"
+import { trials } from "../../data/trials.ts"
+import { section, sectionHref } from "../../data/sections.ts"
+import "../../sections/05/section.css"
+
+const out = (key: string) => (snippet(key).run?.stdout ?? "").split("\n")
+const region = async (key: string, name: string) => highlight(slice(key, name).code)
+
+// Recall
+const chunkOut = out("05/chunk")
+const exampleLines = [{ text: "node chunk.test.ts", tone: "cmd" as const }, ...chunkOut.slice(0, 1).map((text) => ({ text, tone: "ok" as const }))]
+const propertyLines = [{ text: "node chunk.property.ts", tone: "cmd" as const }, ...chunkOut.slice(1).map((text) => ({ text, tone: text.startsWith("Property") ? ("err" as const) : ("out" as const) }))]
+
+// From examples to laws
+const examplesHtml = await region("05/chunk-law", "examples")
+const lawHtml = await region("05/chunk-law", "law")
+const propertyHtml = await highlight(`${slice("05/chunk-law", "law").code}\n\n${slice("05/chunk-law", "property").code}`)
+const lawRun = (snippet("05/chunk-law").run?.stdout ?? "").trim()
+const oracleOut = (snippet("05/oracle").run?.stdout ?? "").trim()
+if (!oracleOut.includes('"sorted": [1]') || !oracleOut.includes("after 6 run(s)")) throw new Error("05/oracle: its output changed; update the answer sentence.")
+// Rule to property: four candidates, each run on the faulty firstSeen.
+const rtpFnHtml = await region("05/rule-to-property", "fn")
+const rtpCandidatesHtml = await region("05/rule-to-property", "candidates")
+const rtpResults: CandidateResult[] = out("05/rule-to-property").filter((l) => /^[A-D]: /.test(l)).map((l) => {
+  const [id = "", rest = ""] = [l.slice(0, 1), l.slice(3)]
+  const shrunk = /Shrunk input: (\[[^\]]*\])/.exec(rest)?.[1]?.replace(/\s+/g, " ").replace("[ ", "[").replace(" ]", "]")
+  return rest === "held" ? { id, held: true } : { id, held: false, shrunk }
+})
+if (rtpResults.length !== 4) throw new Error("05/rule-to-property: expected four candidate results.")
+// The flatMap guess: each list sized prints has exactly the length of the n it drew.
+const sizedValues = JSON.parse(out("05/machines").find((l) => l.startsWith("sized: "))?.slice("sized: ".length) ?? "[]") as ReadonlyArray<{ n: number; xs: ReadonlyArray<number> }>
+if (sizedValues.length === 0 || sizedValues.some((v) => v.xs.length !== v.n)) throw new Error("05/machines: sized printed a list whose length is not its n.")
+const sizedAnswer = `Each list is exactly as long as the n drawn before it: ${sizedValues.map((v) => `n = ${v.n} gave ${v.xs.length} ${v.xs.length === 1 ? "number" : "numbers"}`).join(", ")}. flatMap is the combinator to use when one generated value decides how the rest is generated; no list can be longer than 3, whatever the size.`
+
+// Patterns
+const patterns = [
+  ["different-paths", "Different paths, same destination", "Do two things in either order, or two different ways, and get the same answer."],
+  ["there-and-back", "There and back again", "An operation and its inverse bring you back where you started."],
+  ["never-change", "Some things never change", "Something about the input survives the operation: its length, its elements, its total."],
+  ["idempotence", "The more things change, the more they stay the same", "Doing it twice is the same as doing it once."],
+  ["smaller", "Solve a smaller problem first", "If it holds for the first step and for the rest, it holds for the whole. A list is sorted when its first two are in order and its tail is sorted."],
+  ["easy-to-verify", "Hard to prove, easy to verify", "Finding the answer is hard. Checking it is easy."],
+  ["oracle", "The test oracle", "A slow, obviously correct version to compare against."],
+] as const
+const patternCards = await Promise.all(patterns.map(async ([id, name, text]) => ({ id, name, text, html: await region("05/patterns", id) })))
+
+// Generators
+const orderHtml = await region("05/order", "schema")
+const machineLines = [{ text: "node generators.ts", tone: "cmd" as const }, ...out("05/machines").map((text) => ({ text, tone: "out" as const }))]
+
+// Shrinking and replay
+const replayOut = out("05/replay")
+const replayLines = replayOut.map((text) => ({ text, tone: text.startsWith("---") ? ("muted" as const) : text.startsWith("Property") ? ("err" as const) : ("out" as const) }))
+
+// Gotchas
+const filterOut = out("05/filter")
+const gotchas = {
+  filteredHtml: await region("05/filter", "filtered"),
+  builtHtml: await region("05/filter", "built"),
+  effectReport: filterOut.slice(0, 2).join("\n"),
+  builtReport: filterOut.find((l) => l.startsWith("held")) ?? "",
+  timeHtml: {
+    rule: await region("05/time", "rule"),
+    shop: await region("05/time", "shop"),
+    clock: await region("05/time", "clock"),
+    input: await region("05/time", "input"),
+  },
+}
+
+const t = trials.properties
+const word = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"]
+const s = section("05")
+---
+<SectionLayout num="05" page="teach" description="Property tests: from examples to laws, generators, shrinking and replay, and the gotchas.">
+  <Beat id="how-many-examples" core title="How many examples are enough?" kicker="From last time" wide>
+    <p slot="lead">In sections 03 and 04 you wrote example tests, and checked them with mutants. The <code>chunk</code> function below splits a list into groups; its three example tests all pass.</p>
+    <p class="caption">Parts of this page marked <strong>Core</strong> are the ones we keep when the session runs short; the others go deeper.</p>
+    <div class="p4-pair">
+      <div>
+        <CodePanel snippet="05/chunk" region="fn" title="chunk.ts" static />
+        <CodePanel snippet="05/chunk" region="examples" title="chunk.test.ts" static />
+        <RunPanel client:visible title="chunk.test.ts" lines={exampleLines} label="Run the examples" note="Output captured from Node when the site was built." />
+      </div>
+      <div>
+        <p class="caption">"Ask for every list instead" opens a second panel: a property that checks <code>chunk</code> on every list the generator produces.</p>
+        <PredictReveal client:visible prompt="The three examples pass. Is chunk right for every list? If it is not, which list would a fourth example need, to make it fail?" label="Ask for every list instead">
+          <p class="caption">How to read the code: <code>Arbitrary</code> is Effect's module of generators. <code>Arbitrary.schema(Schema.Int)</code> makes random integers, <code>Arbitrary.array</code> makes lists of them, and <code>Arbitrary.checkEffect</code> checks the property on each generated list. <code>Effect.runPromise</code> runs that check, like <code>Effect.runSync</code> from section 02, but it returns a promise, so it can wait for work that finishes later. <code>Arbitrary.formatCheckFailure</code> turns a failure into the text below.</p>
+          <CodePanel snippet="05/chunk" region="property" title="chunk.property.ts" static />
+          <pre class="p4-out" aria-label="Output of chunk.property.ts, from Effect's property checker, run with Node when the site was built">{propertyLines.map((l) => (l.tone === "cmd" ? `$ ${l.text}` : l.text)).join("\n")}</pre>
+          <p class="caption"><strong>No: chunk drops a last group shorter than 2, so any odd-length list fails; the property found [0].</strong> A fourth example would find the bug only if you happened to pick an odd-length list. The property, which checks every list it generates, found a failure for <code>[0]</code>, an odd-length list the three examples did not cover: <code>chunk</code> drops a last group that is shorter than 2. The property requires the groups, joined back together, to be the input itself: every element, in the same order. Its helper <code>same(a, b)</code> compares two values by their JSON.</p>
+          <p class="caption">How to read the output: a <strong>run</strong> is one generated input checked against the property, so the eighth input failed. <strong>Shrinking</strong> is the checker's search for a smaller input that still fails; here the first failing input, <code>[0]</code>, was already as small as it could be, so it took 0 shrinks and the shrunk input is that same <code>[0]</code>. The <strong>Replay</strong> line is a token that reruns exactly this case. Both come back, with more detail, in "Shrink and reproduce a failing input" below.</p>
+        </PredictReveal>
+      </div>
+    </div>
+  </Beat>
+
+  <Beat id="examples-to-laws" title="From examples to a law" wide>
+    <p slot="lead">An example checks one selected input and expected result. A property states a rule to check across many generated inputs.</p>
+    <Laws client:visible examplesHtml={examplesHtml} lawHtml={lawHtml} propertyHtml={propertyHtml} runOutput={lawRun} />
+  </Beat>
+
+  <Beat id="find-the-law" title="Find the law" kicker="Try it" wide>
+    <p slot="lead">Pick a function and guess which of its laws hold. Then test all its laws at once, each on 100 generated inputs. Some laws only sound true.</p>
+    <p>The inputs are random, but repeatable. The <strong>seed</strong> is the number the random generator starts from: the same seed gives the same 100 inputs every time, and "New seed" draws a different set. The rest of this page, and Effect's checker, use seeds the same way. Unless you pass a seed, Effect's checker picks a new one on every run, so two runs try different inputs; the examples on this page pass a fixed seed so that their output stays the same.</p>
+    <FindTheLaw client:visible />
+    <p class="caption">Look hardest at the laws that fail. Each failure comes back shrunk: the smallest input the shrinker found that still breaks the law. This runs in your browser, with a small generator written for this site.</p>
+  </Beat>
+
+  <Beat id="patterns" title="Where properties come from" kicker="Reference" wide>
+    <p slot="lead">When you cannot think of a property, go down this list. The names are Scott Wlaschin's, from <a href="https://fsharpforfunandprofit.com/posts/property-based-testing-2/">Choosing properties for property-based testing</a>.</p>
+    <ul class="p4-patterns">
+      {patternCards.map((p, i) => (
+        <li class="card p4-pattern">
+          <p class="p4-pattern-n">{i + 1}</p>
+          <h3>{p.name}</h3>
+          <p>{p.text}</p>
+          <div class="p4-pattern-code" set:html={p.html} />
+        </li>
+      ))}
+    </ul>
+    <p class="caption">The laws you tested above fit these cards. In "Find the law": sorting keeps the length is card 3; sorting twice is the same as sorting once is card 4 (mathematicians call it idempotence); decode after encode is card 2, there and back again. The opening's <code>chunk</code> law, joined groups give back the input, is card 2 as well. Card 7, the test oracle, is run below in "Compare with a slow, obviously correct version".</p>
+  </Beat>
+
+  <Beat id="rule-to-property" core title="From a written rule to a property" kicker="Try it" wide>
+    <p slot="lead">In the exercise you start from rules written in English, not from laws someone hands you. Here is a small function, <code>firstSeen</code>, with two written rules, and an implementation that breaks one of them. Read the rules, then the four candidate properties, and decide which one says what the rules say.</p>
+    <RuleToProperty client:visible fnHtml={rtpFnHtml} candidatesHtml={rtpCandidatesHtml} results={rtpResults} />
+    <p class="caption">Each candidate ran with Effect's checker in Node, seed 5, when the site was built. The values come from a small set, 0 to 3, so that lists repeat values, as "Biased generators" below explains.</p>
+  </Beat>
+
+  <Beat id="oracle" title="Compare with a slow, obviously correct version" kicker="Try it" wide>
+    <p slot="lead">The other fair way to write a property, and the last card above: when the code is fast and clever, compare it with a version too slow to ship but obviously correct, the <strong>test oracle</strong>. Here <code>contains</code> searches a sorted list by halving it; the oracle is <code>includes</code>, which looks at every element. The fast version has a mistake on purpose, this example's own.</p>
+    <div class="p4-pair">
+      <CodePanel snippet="05/oracle" region="fast" title="oracle.ts: the fast version" static />
+      <CodePanel snippet="05/oracle" region="property" title="oracle.ts: the oracle and the property" static />
+    </div>
+    <PredictReveal client:visible prompt="Effect's checker compares the two on generated sorted lists and numbers, seed 2. Will it find a case where they disagree, and how small will it shrink to?" label="Show the output">
+      <p class="caption"><strong>Yes: they disagree on the list <code>[1]</code> and the number 1, after 6 runs.</strong> The fast version never looks at the last element: with one element, <code>lo</code> and <code>hi</code> start equal, so the loop never runs and it answers false. Nobody had to predict that case: the oracle knows the right answer for every input, so the property needs no rule beyond "agree with it".</p>
+      <pre class="p4-out" aria-label="Output, captured from Node when the site was built">{oracleOut}</pre>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="generate-a-record" title="A generator explores corners" kicker="Try it" wide>
+    <p slot="lead">Effect derives a generator from a schema. Its generators live in the <code>Arbitrary</code> module ("an arbitrary" is the usual property-testing word for a generator of random values); <code>Arbitrary.schema</code> turns a schema into one. This one makes orders: each has a customer, a status and a list of lines. Press Generate a few times and watch for the values marked in the margin.</p>
+    <p>The slider sets the generator's <strong>size</strong>, which caps how big a generated value may get. Here it caps the length of arrays: at size 10, an order has 0 to 10 lines. Within that cap, Effect's generator does not pick lengths evenly.</p>
+    <GenerateRecord client:visible schemaHtml={orderHtml} />
+    <p class="caption">Empty strings, lone surrogates (half of an emoji's UTF-16 pair), <code>__proto__</code>, <code>-0</code>: few people write these by hand. Effect 4.2's own generator, running in your browser.</p>
+  </Beat>
+
+  <Beat id="generators" title="Generators are built from smaller ones" wide>
+    <p slot="lead">A generator produces test inputs. A size parameter can limit their complexity, and combinators build generators for larger structures from generators for individual values. In the code below, <code>sku</code> and <code>quantity</code> are small generators made from schemas, and the combinators build a line and lists of lines from them.</p>
+    <div class="p4-machines" aria-label="Small generators feed combinators, which build bigger generators">
+      <div class="p4-col">
+        <p class="p4-col-head">Value generators</p>
+        <span class="p4-machine"><i aria-hidden="true" />String</span>
+        <span class="p4-machine"><i aria-hidden="true" />Int</span>
+        <span class="p4-machine"><i aria-hidden="true" />Boolean</span>
+      </div>
+      <div class="p4-arrow" aria-hidden="true">→</div>
+      <div class="p4-col">
+        <p class="p4-col-head">Combinators</p>
+        <code class="p4-comb">all</code>
+        <code class="p4-comb">array</code>
+        <code class="p4-comb">map</code>
+        <code class="p4-comb">flatMap</code>
+      </div>
+      <div class="p4-arrow" aria-hidden="true">→</div>
+      <div class="p4-col">
+        <p class="p4-col-head">Combined generators</p>
+        <span class="p4-machine p4-big"><i aria-hidden="true" />Line</span>
+        <span class="p4-machine p4-big"><i aria-hidden="true" />Order</span>
+      </div>
+    </div>
+    <div class="p4-pair">
+      <CodePanel snippet="05/machines" region="combine" title="generators.ts" static />
+      <div>
+        <CodePanel snippet="05/machines" region="small" title="the small generators" static />
+        <PredictReveal client:visible prompt="The script prints three values from each combined generator, with seed 4 and size 6. sized draws n from 0 to 3, then uses n to choose the next generator. How long will each list it prints be?" label="Show the output">
+          <pre class="p4-out" aria-label="Output of generators.ts, captured from Node when the site was built">{machineLines.map((l) => (l.tone === "cmd" ? `$ ${l.text}` : l.text)).join("\n")}</pre>
+          <p class="caption">{sizedAnswer}</p>
+          <p class="caption">The last line draws from a fixed set of three names with <code>Schema.Literals</code>, so most lists repeat a value. A rule about repeated values can only fail if the generator repeats values; "Biased generators", below, shows how rarely a wide generator does.</p>
+          <p class="caption">The skus are not product codes either: <code>Schema.String</code> says only "a string", so it produces any string, including the empty string and <code>"\udc00"</code>, half of an emoji's UTF-16 pair. That is useful for finding bugs in code that handles strings. For realistic skus, describe them in the schema, for example with a pattern check.</p>
+        </PredictReveal>
+      </div>
+    </div>
+    <p class="caption"><code>Arbitrary.schema</code> builds this whole combination for you from a schema: <code>all</code> for a struct, <code>array</code> for an array, and so on. Write the combinators yourself only for what a schema cannot say, such as a length that depends on another value. <code>Arbitrary</code> is marked unstable in Effect 4.2, so pin the version.</p>
+  </Beat>
+
+  <Beat id="shrinking" core title="Shrink and reproduce a failing input" kicker="Try it" wide>
+    <p slot="lead">Shrinking searches for a smaller input that still fails. Record the run's seed or replay token so you can reproduce its result.</p>
+    <Shrink client:visible />
+    <h3 class="p4-sub">The same idea in Effect</h3>
+    <p class="p4-subtext">Effect's checker on the same property, with its own seed and its own shrinker, so its failure differs from the one above. Its report ends with a replay token, which you can pass back as <code>{"{ replay }"}</code>.</p>
+    <div class="p4-replay">
+      <CodePanel views={[{ snippet: "05/replay", region: "first", label: "replay.ts: first run" }, { snippet: "05/replay", region: "replay", label: "replay.ts: the replay" }]} />
+      <PredictReveal client:visible prompt={'The first run (tab "replay.ts: first run") searches from seed 8. The second run (open the tab "replay.ts: the replay" to see its call) passes back only the replay token the first run printed. The first run found its failure on run 26 and shrank it in 3 steps. What does the second run print, and after how many runs?'} label="Show the output">
+        <pre class="p4-out" aria-label="Output of replay.ts, from Effect's checker, run with Node when the site was built">{replayLines.map((l) => (l.tone === "cmd" ? `$ ${l.text}` : l.text)).join("\n")}</pre>
+        <p class="caption">The replay prints the same failure, shrunk input <code>[-2, -1]</code>, after 1 run instead of 26. It still reports 3 shrinks, because it repeats the first run's three shrink steps rather than searching for new ones: the token holds the seed (8), the number of the failing run and the path the shrinker took, so the checker goes straight to the failing input and the same small one.</p>
+      </PredictReveal>
+    </div>
+    <p class="caption">Different seed and shrinker, different small failure. Both come from the same cause: <code>toSorted()</code> compares numbers as text.</p>
+  </Beat>
+
+  <Beat id="concept-question" core title="Primes over a thousand" kicker="Vote">
+    <ConceptQuestion
+      client:visible
+      id="05-prime-filter"
+      question="A property can filter its inputs: it throws away every generated value that fails a test and asks the generator for another, and the checker counts each thrown-away value (a discard). Most integers are not primes over 1,000. A property draws integers and keeps only primes over 1,000. What happens when the property runs?"
+      options={[
+        { id: "a", html: "It runs the usual 100 times, only slower." },
+        { id: "b", html: "It gives up after too many rejected values and reports that, so the test fails." },
+        { id: "c", html: "It passes, because no counterexample was found." },
+        { id: "d", html: "It runs forever." },
+      ]}
+      answer="b"
+      why="B. The Filtering tab of the next part runs exactly this property, so you can watch it give up. Most integers it draws are rejected, and each rejection counts against a limit. Effect stops at the limit and reports the run as exhausted, which is not a pass. C is the dangerous belief: a property that never ran proves nothing. Build what you need instead of filtering for it."
+    />
+  </Beat>
+
+  <Beat id="gotchas" title="Where properties go wrong" wide>
+    <p slot="lead">A property is only as strong as its generator and its claim. Predict each one before you run it.</p>
+    <Gotchas client:visible {...gotchas} />
+  </Beat>
+
+  <Beat id="scoreboard" title="Properties compared with Opus review" kicker="Measured" wide>
+    <p slot="lead">The page now leaves the teaching examples for a measured experiment on the full polling server, the workshop's application. We inserted {word[t.planted]} bugs on purpose into its code; every one still passes the compiler and the linter. Then three separate Opus sessions (Opus is Anthropic's Claude Opus model) were each asked to review the code and name its bugs, without running anything, and without being told how many bugs there were or what kind. Separately, two property tests ran on the same code. This expands the property-tests row of the opening page's scoreboard, "AI review compared with automated checks".</p>
+    <Scoreboard trial="properties" />
+    <p class="caption">Each Opus review found 2 of the {word[t.planted]}, and all three missed the same two; the property tests found all {word[t.planted]} on every run. The difference is the one this page has shown on its own examples: a reviewer checks the inputs it thinks of, while a generator also produces the ones nobody writes down, such as the one-element list <code>[0]</code> that broke <code>chunk</code>, or the pair <code>[10, 2]</code> that broke a numeric sort. We do not describe the four bugs, so that you can rerun the experiment: <code>pnpm trial properties</code> in the workshop folder (see the exercise page's "Test it yourself").</p>
+  </Beat>
+
+  <Beat id="steps" core title="Steps as data" kicker="Comes back in 08" wide>
+    <p slot="lead">Properties also test code with state. Generate a list of operations, such as <code>View(item)</code> and <code>Clear</code> on a "recently viewed" list that should move a viewed item to the front, apply it to the real code and to a <strong>model</strong> (a slow but obviously correct version), and compare the two after every step. When they differ, the list of steps shrinks like any other input.</p>
+    <Steps client:visible />
+    <p class="caption">Step through the rows, then predict the last one. Notice what the counterexample is: not one input but a short history of steps, shrunk to the fewest that still go wrong. That is how section 08 reads every failure, when it builds this technique in full for state machines.</p>
+  </Beat>
+
+
+  <Beat id="your-turn" core title="Your turn" kicker="Exercise">
+    <p slot="lead">The exercise ranks phrases for a word cloud. Its five example tests pass; write a property that checks the ranking rules across generated inputs.</p>
+    <p><a class="btn btn-primary btn-lg" href={sectionHref(s, "exercise")}>Open the exercise</a></p>
+  </Beat>
+</SectionLayout>

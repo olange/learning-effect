@@ -1,0 +1,51 @@
+---
+// Every rung, lit: what it catches, when it runs, and what one run costs. Costs come from trials.ts
+// through costs.ts, each linked to its source.
+import { rungs } from "../../data/ladder.ts"
+import { sections, sectionHref } from "../../data/sections.ts"
+import { costs, readingSpan } from "./costs.ts"
+
+const reading = readingSpan()
+const rows = rungs.map((r, i) => {
+  const s = sections.find((x) => x.num === r.section)
+  return { r, i, c: costs[i]!, s, href: s && s.ready ? sectionHref(s) : undefined }
+})
+---
+<ol class="full">
+  {rows.map(({ r, i, c, s, href }) => (
+    <li class:list={["full-rung card", { "full-reading": i === 0 }]}>
+      <span class="full-dot" aria-hidden="true" />
+      <div class="full-name">
+        {s && <span class="full-num">{s.num}</span>}
+        {href ? <a href={href}>{r.label}</a> : <span>{r.label}</span>}
+      </div>
+      <p class="full-catches">{r.catches}</p>
+      <p class="full-when"><span class="full-tag">Runs</span> {c.when}</p>
+      <p class="full-cost">
+        <span class="full-tag">One run</span>
+        {i === 0 ? (
+          <span>{reading.seconds} and {reading.tokens}, for AI reviews in the comparison experiments</span>
+        ) : c.check ? (
+          <span><a href={c.check.href}>{c.check.text}</a>, {c.check.tokens} <span class="full-what">({c.check.what})</span></span>
+        ) : (
+          <span class="full-what">{c.untimed}</span>
+        )}
+      </p>
+      {c.read && (
+        <p class="full-read">
+          <span class="full-tag">{c.readWithout ? "AI diagnosis" : "AI review"}</span>
+          <span><a href={c.read.href}>{c.read.text}</a>, {c.read.tokens} <span class="full-what">({c.read.what})</span></span>
+          {c.readWithout && <span class="full-read-2"><a href={c.readWithout.href}>{c.readWithout.text}</a>, {c.readWithout.tokens} <span class="full-what">({c.readWithout.what})</span></span>}
+        </p>
+      )}
+      {c.found && (
+        <p class="full-ratio"><span class="full-tag">Found, same bugs</span> <span>the check {c.found.check}; Opus reviews {c.found.review} <span class="full-what">(one number per review)</span></span></p>
+      )}
+      {c.ratio ? (
+        <p class="full-ratio"><span class="full-tag">Times as long</span> <span>The {c.reviewer ?? "AI review"} took {c.ratio[0]}–{c.ratio[1]} times as long as the check <span class="full-what">(computed)</span></span></p>
+      ) : i > 0 && !c.read ? (
+        <p class="full-ratio"><span class="full-tag">Times as long</span> <span class="full-what">No AI review was timed for this technique.</span></p>
+      ) : null}
+    </li>
+  ))}
+</ol>

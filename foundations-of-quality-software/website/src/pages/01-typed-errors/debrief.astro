@@ -1,0 +1,32 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Debrief from "../../components/Debrief.astro"
+import RoomTally from "../../components/RoomTally.tsx"
+import { range, repeats, thousands, trials } from "../../data/trials.ts"
+import { url } from "../../lib/url.ts"
+import "../../styles/sections/01.css"
+
+const r = repeats.errors
+const t = trials.errors
+---
+<SectionLayout num="01" page="debrief" description="Typed errors debrief.">
+  <Debrief
+    question="Which expected failures or handlers did your agent identify, and which did the compiler identify?"
+    more={["Did your agent sort every failure the way you did, expected or defect? Where it disagreed, which layer did it think should decide?"]}
+  >
+    <RoomTally
+      client:visible
+      id="01-errors"
+      title="What the room's tables found, beside the compiler"
+      checkName="pnpm check"
+      reference={{ heading: "Opus on the full server (the opening's first chart)", href: url("/#coin-toss") }}
+      rows={[
+        { id: "found", label: "Tables whose agent named every failure a voter can do something about", check: "tsc refuses any of them left unhandled, on every run", placeholder: "for example, 4 of 8", measured: `${r.reads.join(", ")} of ${r.planted} error-handling bugs, in ${r.reads.length} reviews` },
+        { id: "defect", label: "Tables whose agent kept the broken database a defect (out of E)", check: "the check's tests expect it to stay a defect", placeholder: "for example, 6 of 8" },
+        { id: "minutes", label: "Typical time for one agent review", check: "seconds", placeholder: "for example, 3 min", measured: `${range(t.read.seconds, "s")}, in the ${t.read.found.length} reviews on the opening's scoreboard` },
+        { id: "tokens", label: "Typical model tokens for one agent review", check: "none", placeholder: "for example, 50k", measured: `${thousands(t.read.tokens)}, in the ${t.read.found.length} reviews on the opening's scoreboard` },
+      ]}
+      note="The right-hand column is the opening page's experiment on the full polling server: Opus never found all of the error-handling bugs. Compare your room's spread on the small file with it."
+    />
+  </Debrief>
+</SectionLayout>

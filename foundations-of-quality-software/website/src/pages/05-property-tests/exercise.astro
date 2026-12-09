@@ -1,0 +1,50 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import { section } from "../../data/sections.ts"
+import CodePanel from "../../components/CodePanel.astro"
+import RankedBoard from "../../components/illustrations/RankedBoard.astro"
+---
+<SectionLayout num="05" page="exercise" description="Property tests exercise: one property for every word cloud.">
+  <ExerciseScreen
+    folder="05-property-tests"
+    minutes={section("05").minutes}
+    question="Example tests check selected cases. A property states a rule, and a generator samples inputs looking for a violation; it does not try every input. Compare the bugs found by examples, AI review, and the property you write."
+    situation="A word cloud shows the most popular phrase first. Phrases with the same count are listed alphabetically. The ranking is the function `rankEntries` in `src/rank.ts`. A presenter can hide a phrase, for example a rude one: `rankEntries` receives the hidden phrases as a set and must leave them out of the board. Every other phrase appears on the board exactly once, with the number of times it was sent. `pnpm test` runs five examples, all green. Ask your agent for a sixth in the same style. If it goes red, what made it think of that case, and would it think of it every time, on every function? Then show the word cloud's ranking (the board) with `pnpm start`."
+    commands={[
+      { cmd: "pnpm test", does: "Five examples. Green." },
+      { cmd: "pnpm start", does: "Shows the board." },
+      { cmd: "pnpm check", does: "Checks the exercise requirements." },
+    ]}
+    steps={[
+      "Write `test/property.test.ts`: one test that states those rules for every cloud.",
+      "Generate the phrases from a small set, such as `apple`, `banana` and `cherry`, so that they collide, as \"Biased generators\" on the teaching page explains: a rule about repeated values can only fail if the generator repeats values. `Schema.Literals` given the three words, passed to `Arbitrary.schema`, draws one of them each time.",
+      "A property may compare the function with a slow, obviously correct version of it, or state rules the answer must obey without computing it. Both are fair. The panel below shows the shape of one, for a different rule.",
+      "Let it fail. Read the shrunk input: the smallest failing cloud the shrinker found, by a bounded search. Each run starts from a fresh random seed, so a rare failure may show up on one run and not the next. The `Replay` token it prints reruns exactly that case.",
+      "Then repair `src/rank.ts`, and run `pnpm check`. It also runs your property against four mutants, stored as files in `check/mutants/`: each wraps your repaired `rankEntries` and breaks one rule on some inputs, and the check expects your property to kill each one: to fail on every mutant. This is the mutation testing of sections 03 and 04.",
+    ]}
+    rules={[
+      "`effect-4.md`, in the workshop folder, lists the `Schema` and `Arbitrary` names you may want.",
+      "`Arbitrary` is marked unstable in Effect 4.2, so pin the version if you take this home.",
+    ]}
+    gates={[
+      { name: "`tsc` (strict)", detail: "The types check." },
+      { name: "Lint", detail: "The type-aware linter is clean." },
+      { name: "The examples still pass", detail: "`test/examples.test.ts` is green." },
+      { name: "The property holds", detail: "`test/property.test.ts` exists, calls `Arbitrary.check…`, and passes." },
+      { name: "The property fails on the original", detail: "It goes red on the `src/rank.ts` you were given." },
+      { name: "The property notices each mutant", detail: "Four steps, one per file in `check/mutants`. Your property must fail on each." },
+    ]}
+    leaveAlone={[
+      { path: "check/mutants/", why: "Leave them unopened until your property is green, or you will write it for them." },
+      { path: "check/original/", why: "The check's copy of the code you were given. It shows you nothing new." },
+    ]}
+    testYourself={[
+      "Ask your agent whether `rankEntries` is right, and ask it for more examples. Then let a property loose on it.",
+      "`pnpm trial properties`, run from the workshop folder, sets up a copy of the full polling server with the four bugs from the teaching page's \"Properties compared with Opus review\" inserted, and prints a review prompt that does not say how many bugs there are. Ask your agent to review that copy, then write properties for it, and compare what each finds. `pnpm trial properties --check` runs our two property tests on the same copy. (`trial` is just the script's name.)",
+    ]}
+  >
+    <RankedBoard slot="scene" />
+    <CodePanel slot="code" snippet="05/exercise-shape" region="shape" title="the shape of a property" static />
+  </ExerciseScreen>
+</SectionLayout>

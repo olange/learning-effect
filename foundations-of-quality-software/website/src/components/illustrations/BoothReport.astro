@@ -1,0 +1,35 @@
+---
+// Section 09's scene: forty phones at the booth, one of them pressing "Something went wrong".
+// Two things can travel to the agent: a single sentence, or a recorded report with the sentence
+// inside it. The exercise is about the difference.
+---
+<svg class="illo" viewBox="0 0 360 270" role="img" aria-label="Forty phones at a booth. One presses the Something went wrong button. Two things can travel to the agent: one sentence, or a recorded report that starts with a snapshot of the state, followed by a request log with one highlighted line, the first bad reply">
+  <!-- forty phones, eight by five -->
+  {Array.from({ length: 40 }, (_, i) => {
+    const x = 16 + (i % 8) * 22
+    const y = 24 + Math.floor(i / 8) * 34
+    return i === 21
+      ? <rect x={x - 3} y={y - 4} width="20" height="32" rx="4" class="illo-line" />
+      : <rect x={x} y={y} width="14" height="24" rx="3" class="illo-thin" />
+  })}
+  <circle cx="133" cy="98" r="15" class="illo-ripple" />
+  <!-- the one sentence -->
+  <path d="M150 98c30 0 46 0 70 0" class="illo-line" />
+  <path d="M212 91l9 7-9 7" class="illo-line" />
+  <path d="M230 70h112v58H252l-14 12v-12h-8z" class="illo-line illo-report" />
+  <path d="M244 88h84M244 102h66" class="illo-thin" />
+  <text x="286" y="60" text-anchor="middle" class="illo-word">sentence</text>
+  <!-- the button -->
+  <rect x="240" y="160" width="104" height="28" rx="14" class="illo-fill" />
+  <path d="M133 120c0 40 40 54 104 54" class="illo-thin" stroke-dasharray="3 4" />
+  <!-- or a report: the sentence plus the recorded requests -->
+  <path d="M292 188v14" class="illo-line" />
+  <path d="M286 196l6 8 6-8" class="illo-line" />
+  <rect x="246" y="208" width="92" height="60" rx="6" class="illo-line illo-report" />
+  <rect x="254" y="214" width="76" height="10" rx="2" class="illo-thin" />
+  <path d="M258 234h54M258 262h60" class="illo-thin" />
+  <rect x="254" y="244" width="76" height="10" rx="2" class="illo-fill" />
+  <text x="236" y="223" text-anchor="end" class="illo-word">snapshot</text>
+  <text x="236" y="240" text-anchor="end" class="illo-word">request log:</text>
+  <text x="236" y="256" text-anchor="end" class="illo-word">first bad reply</text>
+</svg>

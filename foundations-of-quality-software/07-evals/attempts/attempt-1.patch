@@ -1,0 +1,12 @@
+--- a/cast.ts
++++ b/cast.ts
+@@ -16,6 +16,9 @@
+ }
+ 
+ export function cast(ballot: Ballot, choice: Choice): Receipt {
++  // Reject a vote once the ballot is closed.
++  const status = ballot.status.toUpperCase()
++  if (status === "closed") return { accepted: false, counts: ballot.counts }
+   const counts = { ...ballot.counts, [choice]: ballot.counts[choice] + 1 }
+   return { accepted: true, counts }
+ }

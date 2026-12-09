@@ -1,0 +1,6 @@
+dist
+.astro
+src/generated
+.lint-*
+.emit-*
+public/downloads

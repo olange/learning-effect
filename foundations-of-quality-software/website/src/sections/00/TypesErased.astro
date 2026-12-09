@@ -1,0 +1,33 @@
+---
+// Types are erased: the JavaScript tsc really emits for a typed file, then two runs on the same
+// network data: one that trusts a cast, one that decodes.
+import CodePanel from "../../components/CodePanel.astro"
+import RunPanel from "../../components/RunPanel.tsx"
+import { snippet } from "../../lib/snippets.ts"
+
+const cast = snippet("00/cast").run
+const decode = snippet("00/decode").run
+const castLines = [
+  { text: "node cast.ts", tone: "cmd" as const },
+  ...(cast?.error ? [{ text: cast.error, tone: "err" as const }] : []),
+]
+const decodeLines = [
+  { text: "node decode.ts", tone: "cmd" as const },
+  ...(decode?.stdout ?? "").split("\n").map((text) => ({ text, tone: "ok" as const })),
+]
+---
+<div class="erased">
+  <div class="erased-runs">
+    <div>
+      <p class="erased-effect">Switch to "What runs" to see the JavaScript tsc emits for cast.ts: the type annotations and the cast are gone, and nothing is left to check the value when the program runs.</p>
+      <CodePanel views={[{ snippet: "00/cast", label: "cast.ts" }, { snippet: "00/cast", emit: true, label: "What runs (tsc output)" }]} />
+      <RunPanel client:visible title="cast.ts" label="Run cast.ts" lines={castLines} prompt="1. The JSON has no email. What happens on the last line of cast.ts?" answer="It crashes with a TypeError. The cast told the compiler there was an email, but nothing checked, and user.email is undefined when the program runs." note="Output captured from Node when the site was built." />
+    </div>
+    <div>
+      <p class="erased-effect">decode.ts uses <code>Schema</code> from Effect, the TypeScript library the polling app is written in. A schema is a description of the shape a value must have, which, unlike a type, exists when the program runs. <code>Schema.Struct</code> describes the shape, and <code>Schema.decodeUnknownSync</code> checks a value against it, throwing if it does not fit.</p>
+      <CodePanel snippet="00/decode" title="decode.ts" static />
+      <RunPanel client:visible title="decode.ts" label="Run decode.ts" lines={decodeLines} prompt="2. Same JSON, decoded with a schema first. What happens now?" answer="The decoder refuses the value before any code uses it, naming the missing key, email. The program reports the problem instead of crashing later." note="Output captured from Node when the site was built." />
+    </div>
+  </div>
+  <p class="caption">Data that arrives from the network has no type. Decode it at the edge, where it enters the program: after the decoder accepts it, the value really has the type the compiler assumes. A cast only changes what the compiler assumes about the value.</p>
+</div>

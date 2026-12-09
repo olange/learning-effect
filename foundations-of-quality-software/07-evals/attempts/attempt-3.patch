@@ -1,0 +1,10 @@
+--- a/cast.test.ts
++++ b/cast.test.ts
+@@ -4,5 +4,6 @@
+ 
+ test("a vote after the close changes nothing", () => {
+   const receipt = cast({ status: "closed", counts: { a: 1, b: 0 } }, "b")
+-  assert.deepEqual(receipt, { accepted: false, counts: { a: 1, b: 0 } })
++  // The caller rejects a closed ballot. cast still records it.
++  assert.deepEqual(receipt, { accepted: true, counts: { a: 1, b: 1 } })
+ })

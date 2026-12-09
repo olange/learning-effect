@@ -1,0 +1,61 @@
+---
+// Previous and Next, in the order the day runs: opening, then each section's teach, exercise
+// and debrief pages, then the closing. A page that is not built yet shows as plain text.
+import { url } from "../lib/url.ts"
+import { neighbours, type SitePage } from "../data/sections.ts"
+
+interface Props {
+  /** This page's path, such as "/10-observability/exercise/". */
+  href: string
+}
+
+const { previous, next } = neighbours(Astro.props.href)
+const link = (p: SitePage | undefined) => (p && p.ready ? p.href : undefined)
+---
+<nav class="page-nav" aria-label="Previous and next page">
+  <span class="page-nav-side">
+    {previous && (link(previous)
+      ? <a href={link(previous)} rel="prev"><span aria-hidden="true">←</span> Previous: {previous.label}</a>
+      : <span class="page-nav-off">Previous: {previous.label}</span>)}
+  </span>
+  <a class="page-nav-home" href={url("/#what-catches-what")}>All sections</a>
+  <span class="page-nav-side page-nav-next">
+    {next && (link(next)
+      ? <a href={link(next)} rel="next">Next: {next.label} <span aria-hidden="true">→</span></a>
+      : <span class="page-nav-off">Next: {next.label}</span>)}
+  </span>
+</nav>
+
+<style>
+  .page-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-4);
+    font-size: var(--step--1);
+    font-weight: 600;
+  }
+  .page-nav a {
+    text-decoration: none;
+  }
+  .page-nav-next {
+    text-align: right;
+  }
+  .page-nav-home {
+    color: var(--ink-3);
+  }
+  .page-nav-off {
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  @media (max-width: 640px) {
+    .page-nav {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .page-nav-home {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      text-align: center;
+    }
+  }
+</style>

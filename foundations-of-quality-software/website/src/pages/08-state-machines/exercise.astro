@@ -1,0 +1,59 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import { section } from "../../data/sections.ts"
+import CodePanel from "../../components/CodePanel.astro"
+import RoomOverlap from "../../components/illustrations/RoomOverlap.astro"
+import { inline } from "../../lib/inline.ts"
+import { roomRules } from "../../sections/08/roomRules.ts"
+import "../../styles/sections/08.css"
+
+---
+<SectionLayout num="08" page="exercise" description="State machines exercise: rules that hold until two people act at once.">
+  <ExerciseScreen
+    folder="08-state-machines"
+    minutes={section("08").minutes}
+    question="Overlapping requests can violate rules that hold when requests run one at a time. Compare AI review with a pure state-machine model and generated tests: which identifies those violations, and what does each cost?"
+    situation="The polling session has two polls and the rules listed below. `src/server.ts` implements them with asynchronous database and phone updates. Its existing tests pass. `pnpm start` runs overlapping operations so you can compare the resulting replies and screens with the session rules."
+    commands={[
+      { cmd: "pnpm test", does: "The server's tests. They are green." },
+      { cmd: "pnpm start", does: "Runs overlapping session operations, with 50 ms for each simulated database call." },
+      { cmd: "pnpm check", does: "Checks the exercise requirements." },
+    ]}
+    steps={[
+      "Before you write anything, do “Test it yourself” below. Then write the rules, and only the rules, in `src/machine.ts`, as the three functions below. The comments above the signatures say what each type is.",
+      "Run `pnpm check`. It puts `decide` and `evolve` through thousands of generated cases, each on its own, then whole sequences of `Command`s through `step`. This is check 4 under “What must pass”.",
+      "Then it overlaps `Command`s on the server, and asks whether your machine, running the same `Command`s one at a time in some order, could have given the same replies, the same final tallies and screens, and the same closing slides. That is a linearizability check, check 5 under “What must pass”. A closing slide is the tally shown for a poll at the moment it is closed. It prints the smallest overlap your machine cannot explain. Poll 1 is already active when the overlap starts.",
+      "Rebuild the server around `step`, and keep the trips to the database. `makeServer` receives `io`, an `Effect` value (section 01) that stands for one trip to the database or the network; keep running it where the server needs that trip. How you make it safe is up to you. Each way has a cost.",
+      "Compare two of the times the check prints: the time per trace from check 4 (one whole sequence of commands, a history on the teaching page) and the time per overlap from check 5 (one set of overlapping requests). These are the two times in “Same rules, two costs” on the teaching page.",
+    ]}
+    rules={[
+      "`src/machine.ts`: no Effect, no waiting, no mutation.",
+      "The Effect 4 names the exercises use are in `effect-4.md`, in the workshop folder.",
+      "`src/server.ts` must use your machine.",
+    ]}
+    gates={[
+      { name: "`tsc` in strict mode", detail: "The project type-checks." },
+      { name: "Lint", detail: "The type-aware linter accepts `src/`." },
+      { name: "The examples still pass", detail: "`test/examples.test.ts`, the tests `pnpm test` runs, is still green." },
+      { name: "The machine follows the rules", detail: "`src/machine.ts` exists. `decide`, `evolve` and `step` hold on thousands of generated cases and whole sequences. Prints a time per case and per trace (one whole sequence)." },
+      { name: "The server does nothing the machine would not", detail: "`src/server.ts` imports `./machine.ts`, and every overlap matches the machine running the same `Command`s one at a time, in some order. Prints a time per overlap." },
+    ]}
+    testYourself={[
+      "Before you start, ask an agent to find the races in `src/server.ts` from the rules alone. Compare what it finds with what the checker finds.",
+    ]}
+  >
+    <RoomOverlap slot="scene" />
+    <div slot="code" class="sm-sig">
+      <CodePanel snippet="08/exercise-signatures" region="signatures" title="src/machine.ts" static />
+    </div>
+    <section slot="side" class="sm-room card" aria-labelledby="room-rules">
+      <h3 id="room-rules">The rules of the room</h3>
+      <p>The room is the polling session everyone has joined. Its revision is a number that goes up by one with each change, so every phone can tell whether its screen is current.</p>
+      <ol>
+        {roomRules.map((r) => <li set:html={inline(r)} />)}
+      </ol>
+      <p>Check 4 tests your <code>decide</code> and <code>evolve</code> against the answers the owner of these rules intended. When it fails, read the failing case it reports, and compare it with the rules above.</p>
+    </section>
+  </ExerciseScreen>
+</SectionLayout>

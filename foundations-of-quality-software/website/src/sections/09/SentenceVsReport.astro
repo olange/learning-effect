@@ -1,0 +1,30 @@
+---
+// AI reviews given the user's sentence, against AI reviews given the recorded report. Measured, from
+// the second run of the live-report experiment. One square per answer: right or wrong.
+import ChartFrame from "../../components/charts/ChartFrame.tsx"
+import { Icon } from "../../components/Icon.tsx"
+import { liveReportTrial as t, sourceHref } from "../../data/trials.ts"
+import { url } from "../../lib/url.ts"
+
+const arms = [t.sentence, t.report].map((a) => ({
+  ...a,
+  marks: Array.from({ length: a.of }, (_, i) => i < a.right),
+}))
+---
+<ChartFrame kind="measured" title="Did the AI reviewer name the bug this user hit?" sources={[{ label: `the second version of this experiment (the first used the booth with one bug), in the authors' record; on the sources page it is filed under “${t.source.section} · ${t.source.row}”`, href: sourceHref(t.source) }, { label: "the authors' terms, under “Words in the records”", href: url("/sources/#words-in-the-records") }]} note={`Each mark is one answer: a tick if it named the bug that user actually hit. “Confidence” is each reviewer's own stated certainty in its answer, from ${t.report.confidence[0]}% to ${t.report.confidence[1]}% across the three. The authors' record of this experiment does not give the sentence-only reviewers' confidence; it notes that the Opus one said only a request log could tell the two bugs apart.`}>
+  <div class="svr">
+    {arms.map((a) => (
+      <div class="svr-row">
+        <p class="svr-label">{a.label}<span>{a.readers}</span></p>
+        <div class="svr-marks">
+          {a.marks.map((right) => (
+            <span class={`svr-mark ${right ? "is-right" : "is-wrong"}`} title={right ? "right" : "wrong"}>
+              <Icon name={right ? "check" : "cross"} />
+            </span>
+          ))}
+        </div>
+        <p class="svr-score"><strong>{a.right} of {a.of}</strong>{"confidence" in a ? <span>at {a.confidence[0]}–{a.confidence[1]}% confidence</span> : <span>right</span>}</p>
+      </div>
+    ))}
+  </div>
+</ChartFrame>

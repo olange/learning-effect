@@ -1,0 +1,132 @@
+// Section 02: the lint rules in the reference table. The Effect rules are every rule in the
+// strict preset of @effect/tsgo 0.74.1, which the exercises extend, minus the two the workshop turns
+// off. Their summaries are the rule descriptions shipped in @effect/tsgo's schema.json, and their kind is
+// the preset the package files them under (correctness and antipattern: catches a bug; style and
+// effect-native: style). `breaks` was written by hand for a few rows. Generated once from node_modules/@effect/tsgo on 2026-12-06.
+
+export interface LintRule {
+  readonly id: string
+  readonly summary: string
+  readonly kind: "bug" | "style"
+  /** The preset @effect/tsgo files it under, or "typescript" for the type-aware TypeScript rules. */
+  readonly group: string
+  readonly typeAware: boolean
+  /** What goes wrong at run time without it, where we wrote one. */
+  readonly breaks?: string
+}
+
+export const effectRules: ReadonlyArray<LintRule> = [
+  { id: "effecttsgo/abort-controller-in-effect", summary: "Warns when manually constructing AbortController inside Effect generators instead of using Effect.abortSignal", kind: "style", group: "effect-native", typeAware: true },
+  { id: "effecttsgo/acquire-release-disposable", summary: "Suggests Effect.acquireDisposable when Effect.acquireRelease only invokes the acquired resource's disposal protocol", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/all-of-map-to-for-each", summary: "Suggests using Effect.forEach instead of Effect.all over an effectful Array#map", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-all-tag-dispatch-to-catch-tag", summary: "Suggests Effect.catchTag or Effect.catchTags for catch-all handlers that re-fail unmatched tagged errors", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-all-to-map-error", summary: "Suggests using Effect.mapError instead of Effect.catch + Effect.fail", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-chain-to-first-success-of", summary: "Suggests Effect.firstSuccessOf for consecutive error-independent Effect.catch fallbacks when the error type is preserved", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-conditional-refail-to-catch-if", summary: "Suggests Effect.catchIf, Effect.catchCauseIf, or Effect.catchTag for conditional catch handlers that re-fail their untouched input", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-die-to-or-die", summary: "Suggests using Effect.orDie instead of Effect.catch or Effect.catchAll with an identity-forwarding Effect.die handler", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-if-tag-to-catch-tag", summary: "Suggests Effect.catchTag instead of Effect.catchIf with a _tag equality or Predicate.isTagged predicate", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-refail-to-tap-error", summary: "Suggests Effect.tapError for catch handlers that sequence an effect and then re-fail the original error", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-tag-to-catch-reason", summary: "Suggests Effect.catchReason or Effect.catchReasons for handlers that re-fail unmatched reason._tag branches", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-to-ignore", summary: "Suggests using Effect.ignore or Effect.ignoreCause instead of Effect.catch/catchCause returning Effect.void", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-to-or-else-succeed", summary: "Suggests using Effect.orElseSucceed instead of Effect.catch + Effect.succeed", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/catch-unfailable-effect", summary: "Warns when using error handling on Effects that never fail", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/class-self-mismatch", summary: "Ensures Self type parameter matches the class name in Context/Service/Tag/Schema classes", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/duplicate-package", summary: "Warns when multiple versions of an Effect-related package are detected in the program", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/effect-fn-iife", summary: "Effect.fn or Effect.fnUntraced is called as an IIFE; use Effect.gen instead", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/effect-fn-implicit-any", summary: "Mirrors noImplicitAny for unannotated Effect.fn, Effect.fnUntraced, and Effect.fnUntracedEager callback parameters when no outer contextual function type exists. Requires TS's noImplicitAny: true", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/effect-fn-opportunity", summary: "Suggests using Effect.fn for functions that return an Effect", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/effect-gen-uses-adapter", summary: "Warns when using the deprecated adapter parameter in Effect.gen", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/effect-in-failure", summary: "Warns when an Effect is used inside an Effect failure channel", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/effect-in-void-success", summary: "Detects nested Effects in void success channels that may cause unexecuted effects", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/effect-map-flatten", summary: "Suggests using Effect.flatMap instead of Effect.map followed by Effect.flatten in piping flows", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/effect-map-void", summary: "Suggests using Effect.asVoid instead of Effect.map(() => void 0), Effect.map(() => undefined), or Effect.map(() => {})", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/effect-sleep-zero-to-yield-now", summary: "Suggests Effect.yieldNow for cooperative yielding instead of sleeping for zero duration", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/effect-succeed-with-undefined", summary: "Suggests using Effect.undefined instead of Effect.succeed(undefined) or Effect.succeed(void 0)", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/effect-succeed-with-void", summary: "Suggests using Effect.void instead of Effect.succeed(undefined) or Effect.succeed(void 0)", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/error-payload-shadows-name", summary: "Detects error payload fields named `name` that shadow the error's own name", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/fail-cause-to-constructor", summary: "Suggests Effect.fail/die/failSync/dieSync instead of failCause/failCauseSync wrapping a single Cause.fail/die", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/flat-map-conditional-to-filter-or-fail", summary: "Suggests Effect.filterOrFail or Effect.filterOrElse when Effect.flatMap conditionally passes its input through with Effect.succeed", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/flat-map-identity-to-flatten", summary: "Suggests Effect.flatten instead of Effect.flatMap when the callback is Effect's identity export referenced directly or an unannotated function returning its parameter", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/flat-map-ignored-param-to-and-then", summary: "Suggests using Effect.andThen instead of Effect.flatMap when a zero-parameter callback returns an existing Effect value", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/flat-map-map-to-zip-with", summary: "Suggests Effect.zipWith when Effect.flatMap only maps an independent effect with its parameter", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/flat-map-provide-service-to-provide-service-effect", summary: "Suggests Effect.provideServiceEffect when a flatMap or andThen callback only forwards its parameter to Effect.provideService", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/flat-map-to-map", summary: "Suggests using Effect.map instead of Effect.flatMap when the callback only wraps its result with Effect.succeed", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/flat-map-to-tap", summary: "Suggests Effect.tap when a flatMap or andThen callback runs an effect and returns its unchanged parameter", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/floating-effect", summary: "Detects Effect values that are neither yielded nor assigned", kind: "bug", group: "correctness", typeAware: true, breaks: "An Effect created and never run: the work is described, then dropped, and nothing reports it." },
+  { id: "effecttsgo/floating-effect-in-vitest", summary: "Detects Effects returned from non-Effect-aware Vitest callbacks", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/generic-effect-services", summary: "Prevents services with type parameters that cannot be discriminated at runtime", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/global-error-in-effect-catch", summary: "Warns when catch callbacks return global Error type instead of typed errors", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/global-error-in-effect-failure", summary: "Warns when the global Error type is used in an Effect failure channel", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/layer-merge-all-with-dependencies", summary: "Detects interdependencies in Layer.mergeAll calls where one layer provides a service that another layer requires", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/lazy-effect", summary: "Suggests avoiding exported zero-argument functions and service members that lazily return Effect or Stream values", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/lazy-promise-in-effect-sync", summary: "Warns when Effect.sync lazily returns a Promise instead of using an async Effect constructor", kind: "bug", group: "antipattern", typeAware: true, breaks: "The effect succeeds with a promise instead of its result, and a rejection is never seen." },
+  { id: "effecttsgo/leaking-requirements", summary: "Detects implementation services leaked in service methods", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/manual-metric-tap-to-track", summary: "Suggests Effect.trackSuccesses/trackErrors/trackDefects when an Effect.tap/tapError/tapDefect only updates a metric", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/map-const-to-as", summary: "Suggests using Effect.as instead of Effect.map when the callback ignores its input and returns a constant", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/map-some-catch-no-such-element", summary: "Suggests Effect.catchNoSuchElement instead of wrapping successes in Option.some and catching NoSuchElementError into Option.none", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/map-some-to-as-some", summary: "Suggests using Effect.asSome instead of Effect.map when the mapper only wraps the success value with Option.some", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/match-boolean-to-is-success", summary: "Suggests Effect.isSuccess or Effect.isFailure when Effect.match or Effect.matchEager folds to complementary boolean literals", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/match-effect-to-map-both", summary: "Suggests Effect.mapBoth when Effect.matchEffect only transforms the failure and success channels", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/match-effect-to-match", summary: "Suggests Effect.match or Effect.matchCause when both Effect.matchEffect handlers only return Effect.succeed", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/match-to-result-or-option", summary: "Suggests Effect.result, Effect.option or Effect.either when match handlers, or a map step followed by a catch step, only reify the outcome", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/missing-effect-context", summary: "Detects Effect values with unhandled context requirements", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/missing-effect-error", summary: "Detects Effect values with unhandled error types", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/missing-layer-context", summary: "Detects Layer values with unhandled context requirements", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/missing-return-yield-star", summary: "Suggests using return yield* for Effects that never succeed", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/missing-star-in-yield-effect-gen", summary: "Detects bare yield (without *) inside Effect generator scopes", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/multiple-catch-tag", summary: "Suggests collapsing consecutive Effect.catchTag transformations into a single Effect.catchTags call when semantics stay equivalent", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/multiple-effect-provide", summary: "Warns against chaining Effect.provide calls which can cause service lifecycle issues", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/non-object-effect-service-type", summary: "Ensures Effect.Service types are objects, not primitives", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/obsolete-match-import", summary: "Warns when importing @effect/match in projects targeting Effect v4, where Match is included directly in the effect package", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/obsolete-schema-import", summary: "Warns when importing @effect/schema in projects targeting Effect v4, where Schema is included directly in the effect package", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/on-exit-failure-to-on-error", summary: "Suggests Effect.onError when an Effect.onExit callback only acts on failure", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/option-match-to-from-option", summary: "Suggests Effect.fromOption when Option.match or an Option tag conditional only converts Some to Effect.succeed and None to Effect.fail", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/outdated-api", summary: "Detects usage of APIs that have been removed or renamed in Effect v4", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/overridden-schema-constructor", summary: "Prevents overriding constructors in Schema classes which breaks decoding behavior", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/prefer-succeed-some-or-none", summary: "Suggests using Effect.succeedNone or Effect.succeedSome instead of wrapping Option.none or Option.some with Effect.succeed", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/prefer-typed-schema-decoder", summary: "Suggests typed Schema decoders when the input is assignable to the schema's Encoded type", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/prefer-unsafe-constructor", summary: "Suggests replacing Effect.runSync of a pure effect constructor with the synchronous *Unsafe variant exported by the same module", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/promise-in-effect-success", summary: "Detects Promise types in Effect success channels where they are not awaited", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/provide-layer-succeed-to-provide-service", summary: "Suggests providing inline Layer.succeed and Layer.effect services directly", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/race-first-with-sleep-to-timeout", summary: "Suggests Effect.timeoutOrElse when Effect.raceFirst has exactly one sleep- or delay-based timer arm", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/redundant-map-error", summary: "Suggests hoisting a repeated trailing Effect.mapError from every yield in an Effect generator", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/redundant-or-die", summary: "Suggests hoisting a repeated trailing Effect.orDie from every yield in an Effect generator", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/redundant-schema-tag-identifier", summary: "Suggests removing redundant identifier argument when it equals the tag value in Schema.TaggedClass/TaggedError/TaggedRequest", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/result-match-to-from-result", summary: "Suggests Effect.fromResult when Result.match or a Result guard conditional only converts Success to Effect.succeed and Failure to Effect.fail", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/return-effect-in-gen", summary: "Warns when returning an Effect in a generator causes nested Effect<Effect<...>>", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/run-effect-inside-effect", summary: "Suggests using Runtime or Effect.run*With methods instead of Effect.run* inside Effect contexts", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/run-of-exit-to-run-exit", summary: "Suggests using Effect.runPromiseExit instead of passing Effect.exit to Effect.runPromise", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/schema-class-missing-brand", summary: "Warns when Schema classes, errors, or Opaque classes omit the brand type argument", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/schema-class-object-literal", summary: "Warns when object literals are checked as Schema class instances without the class prototype", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/schema-literal-non-finite", summary: "Reports statically known non-finite numbers passed to Schema literal constructors", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/schema-number", summary: "Suggests Schema.Finite and Schema.FiniteFromString instead of Schema.Number APIs when describing domain numbers", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/schema-opaque-instance-member", summary: "Disallows instance members in classes extending Schema.Opaque", kind: "bug", group: "correctness", typeAware: true },
+  { id: "effecttsgo/schema-struct-with-tag", summary: "Suggests using Schema.TaggedStruct instead of Schema.Struct with _tag field", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/schema-sync-in-effect", summary: "Suggests using Effect-based Schema methods instead of sync methods inside Effect generators", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/scope-in-layer-effect", summary: "Suggests using Layer.scoped instead of Layer.effect when Scope is in requirements", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/suspend-fail-to-fail-sync", summary: "Suggests Effect.failSync/dieSync instead of Effect.suspend wrapping a single Effect.fail/die", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/sync-to-succeed", summary: "Suggests using Effect.succeed instead of Effect.sync when the thunk returns a constant value", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/timeout-catch-tag-to-timeout-or-else", summary: "Suggests dedicated timeout combinators instead of catching TimeoutError immediately after Effect.timeout", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/try-catch-in-effect-gen", summary: "Discourages try/catch in Effect generators in favor of Effect error handling", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/unknown-in-effect-catch", summary: "Warns when catch callbacks return unknown instead of typed errors", kind: "bug", group: "antipattern", typeAware: true },
+  { id: "effecttsgo/unnecessary-effect-gen", summary: "Suggests removing Effect.gen when it contains only a single return statement", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/unnecessary-fail-yieldable-error", summary: "Suggests yielding yieldable errors directly instead of wrapping with Effect.fail", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/unnecessary-pipe", summary: "Removes pipe calls with no arguments", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/unnecessary-pipe-chain", summary: "Simplifies chained pipe calls into a single pipe call", kind: "style", group: "style", typeAware: true },
+  { id: "effecttsgo/unnecessary-typeof-type", summary: "Suggests replacing typeof Schema.Type style annotations with the matching named type when available", kind: "style", group: "style", typeAware: true },
+]
+
+// The type-aware TypeScript rules that matter most with agents, and two rules that read only the
+// text, for contrast. Summaries are the rules' own one-line descriptions from typescript-eslint and
+// ESLint, which Oxlint implements under the same names.
+export const typescriptRules: ReadonlyArray<LintRule> = [
+  { id: "typescript/no-floating-promises", summary: "Require Promise-like statements to be handled appropriately", kind: "bug", group: "typescript", typeAware: true, breaks: "A promise nobody awaits: its failure is never seen, and later code runs before it finishes." },
+  { id: "typescript/no-misused-promises", summary: "Disallow Promises in places not designed to handle them", kind: "bug", group: "typescript", typeAware: true, breaks: "An async callback where the caller does not wait, as in `forEach`: the loop ends before the work does." },
+  { id: "typescript/await-thenable", summary: "Disallow awaiting a value that is not a Thenable", kind: "bug", group: "typescript", typeAware: true, breaks: "Usually a sign the call you meant to wait for is not the one you are awaiting." },
+  { id: "typescript/switch-exhaustiveness-check", summary: "Require switch-case statements to be exhaustive", kind: "bug", group: "typescript", typeAware: true, breaks: "A new member of a union falls through every case and nothing happens for it." },
+  { id: "typescript/restrict-template-expressions", summary: "Enforce template literal expressions to be of string type", kind: "bug", group: "typescript", typeAware: true, breaks: "Text that says `[object Object]`, `undefined` or `[object Promise]`." },
+  { id: "typescript/no-base-to-string", summary: "Require `.toString()` and `.toLocaleString()` to only be called on objects which provide useful information when stringified", kind: "bug", group: "typescript", typeAware: true, breaks: "`[object Object]` in a label, a log line or a key." },
+  { id: "typescript/no-unnecessary-condition", summary: "Disallow conditionals where the type is always truthy or always falsy", kind: "bug", group: "typescript", typeAware: true, breaks: "A branch that can never run, often a check against the wrong value." },
+  { id: "eslint/no-dupe-keys", summary: "Disallow duplicate keys in object literals", kind: "bug", group: "syntax", typeAware: false, breaks: "The first value is silently replaced by the second." },
+  { id: "typescript/no-unused-vars", summary: "Disallow unused variables", kind: "style", group: "syntax", typeAware: false },
+]

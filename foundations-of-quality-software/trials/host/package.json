@@ -1,0 +1,29 @@
+{
+  "name": "@workshop/host",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "effect-tsgo oxlint --type-aware --disable-nested-config --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "@workshop/domain": "workspace:*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@effect/sql-sqlite-node": "4.2.0",
+    "@effect/tsgo": "0.74.1",
+    "@effect/vitest": "4.2.0",
+    "@types/node": "24.19.4",
+    "oxlint": "1.93.0",
+    "tsrs": "7.1.0-beta.tsrs5",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.23.0"
+}

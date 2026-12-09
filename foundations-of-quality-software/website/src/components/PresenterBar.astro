@@ -1,0 +1,100 @@
+---
+// The bar at the bottom of the screen in presenter mode: progress, previous and next,
+// full screen and exit. The behaviour is in src/scripts/presenter.ts.
+---
+<div class="presenter-bar" data-present-bar hidden>
+  <div class="presenter-progress" aria-hidden="true"><span data-present-fill></span></div>
+  <div class="presenter-row">
+    <button class="btn btn-quiet" type="button" data-present-prev aria-label="Previous (←)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    </button>
+    <p class="presenter-count" aria-live="polite"><span data-present-count>1 / 1</span> <span class="presenter-name" data-present-name></span></p>
+    <button class="btn btn-quiet" type="button" data-present-next aria-label="Next (→)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    </button>
+    <span class="presenter-spacer"></span>
+    <span class="presenter-more" data-present-more hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+      Scroll for more
+    </span>
+    <button class="btn btn-quiet" type="button" data-present-fullscreen title="Full screen (F)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+      <span>Full screen</span>
+    </button>
+    <button class="btn btn-quiet" type="button" data-present-toggle title="Leave presenter mode (P or Esc)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      <span>Exit</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  import { initPresenter } from "../scripts/presenter.ts"
+  initPresenter()
+</script>
+
+<style>
+  .presenter-bar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .presenter-progress {
+    height: 3px;
+    background: var(--line);
+  }
+  .presenter-progress span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: var(--accent);
+    transition: width 240ms var(--ease);
+  }
+  .presenter-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-5);
+  }
+  .presenter-count {
+    color: var(--ink-2);
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+  .presenter-count [data-present-count] {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .presenter-name {
+    margin-left: var(--space-2);
+    color: var(--ink-3);
+  }
+  .presenter-more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-right: var(--space-3);
+    color: var(--ink-3);
+    font-size: var(--step--1);
+  }
+  .presenter-more[hidden] {
+    display: none;
+  }
+  .presenter-more svg {
+    width: 1em;
+    height: 1em;
+  }
+  .presenter-spacer {
+    flex: 1;
+  }
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

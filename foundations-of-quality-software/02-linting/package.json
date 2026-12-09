@@ -1,0 +1,10 @@
+{
+  "name": "@workshop/02-linting",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node start.mjs",
+    "lint": "effect-tsgo oxlint --type-aware --disable-nested-config -c .oxlintrc.json src && echo \"lint: no problems found\"",
+    "check": "node check/run.mjs"
+  }
+}

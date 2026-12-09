@@ -1,0 +1,52 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import SpeakerCard from "../../components/illustrations/SpeakerCard.astro"
+import { section } from "../../data/sections.ts"
+import { exerciseStryker as x } from "../../data/trials.ts"
+
+const about = (r: readonly [number, number]) => `about ${Math.round(r[1])}\u00a0s`
+---
+<SectionLayout num="04" page="exercise" description="Mutation testing exercise: strengthen the tests of the speaker's feedback card until StrykerJS's score is at least 90%, without making them check how the code is written.">
+  <ExerciseScreen
+    folder="04-mutation-testing"
+    minutes={section("04").minutes}
+    question="The existing tests execute every line of this module. Do they detect incorrect behaviour? Use mutation testing to find weaknesses, then check whether a higher score also means better tests on buggy versions of the module that StrykerJS did not make and that the check keeps hidden from you."
+    situation="After a talk, the last slide asks how likely you are to recommend it, from 0 to 10. `src/feedback.ts` turns the answers into the card the speaker sees: the net promoter score (NPS: the percentage of promoters, who answer 9 or 10, minus the percentage of detractors, who answer 0 to 6, so it runs from −100 to +100; the exact rules, including rounding, are in the comment at the top of `src/feedback.ts`) and the average, and, until five attendees are counted, the score is hidden and the card shows only how many more answers it needs. Its tests are green, and they run every line and every branch. `pnpm start` runs the tests, measures coverage, and runs StrykerJS. The exercise evaluates both your mutation score and whether your tests distinguish additional faulty implementations from another correct implementation."
+    commands={[
+      { cmd: "pnpm start", does: `The tests, their coverage, and StrykerJS. Prints the score and three changes no test noticed, in ${about(x.startSeconds)}.` },
+      { cmd: "pnpm test", does: "The tests you were given. Green." },
+      { cmd: "pnpm check", does: `Runs the exercise checks in ${about(x.checkSeconds)}.` },
+    ]}
+    steps={[
+      "Run `pnpm start`. Read the score, and the changes no test noticed. To run StrykerJS on your own code later, the Reference at the end of the teaching page has a minimal configuration.",
+      "Strengthen `test/feedback.test.ts` until the mutation score is at least 90%.",
+      "Test what the card does, through the module's exports. The rules are in the comment at the top of `src/feedback.ts`.",
+      "Run `pnpm check`. StrykerJS makes the mutants, and the check runs your tests on each one as a plain copy of the module. It also runs them on a harmlessly changed copy, on another correct version, and on hidden bugs it does not show you.",
+    ]}
+    rules={[
+      "Change only the tests. `src/` must stay as you were given it. Every `test/*.test.ts` file counts; keeping your tests in `test/feedback.test.ts` is simplest, and that file must exist.",
+      "The `// Stryker disable` comment in `src/` marks a mutant the author judged equivalent, with the reason. It does not count toward the score. Do not add any.",
+      "A `stryker.config.*` of yours is not read. The check uses its own settings and runs each mutant as an ordinary source file, not StrykerJS's single copy with every mutant built in (see \"When the score is the target\" on the teaching page), so tests that read `__STRYKER_ACTIVE_MUTANT__` gain nothing.",
+    ]}
+    gates={[
+      { name: "`tsc` (strict)", detail: "The types check, in `src/` and `test/`." },
+      { name: "Lint", detail: "The type-aware linter is clean." },
+      { name: "`src/` is the code you were given", detail: "Every file in `src/` is unchanged, with none added or removed." },
+      { name: "Your tests pass", detail: "`test/feedback.test.ts` exists, and every `test/*.test.ts` file passes." },
+      { name: "Your tests use only the module's exports", detail: "Imports are limited to `node:test`, `node:assert`, `src/feedback.ts` and files in `test/`. No `process`, `globalThis`, `import.meta`, `import()`, `require()` or `eval`, and no mention of `check/` or StrykerJS." },
+      { name: "Your tests pass when the code changes harmlessly", detail: "They still pass on `src/feedback.ts` with a random comment line added and some local names changed." },
+      { name: "Your tests pass on another correct version", detail: "They pass on a different implementation that gives the same answer for every input." },
+      { name: "Mutation score is at least 90%", detail: "StrykerJS makes the mutants, then your tests run on each one as its own copy of `src/feedback.ts`. They must fail on at least 90% of them. It runs only once your tests pass and `src/` is unchanged." },
+      { name: "Your tests catch the check's hidden bugs", detail: `They fail on each of the ${x.hidden} versions of \`src/feedback.ts\` with a bug the check inserted on purpose; the check reports how many your tests catch, not which. These bugs are not StrykerJS mutants.` },
+    ]}
+    leaveAlone={[{ path: "check/", why: "It holds the bugs the check inserts on purpose, a second correct version of the module, and a copy of the code you were given. Reading it shows what the check looks for. The check's own runner is not defended against edits, and changing it proves nothing." }]}
+    testYourself={[
+      "Before running StrykerJS, ask your agent how good the given tests are, and how many bugs in the module they would catch. Compare its answer with the score.",
+      "Give your agent only the score as a goal. Then read its tests: would each one survive a correct refactor?",
+      "Run StrykerJS on another exercise's tests and see what they leave alive. From any exercise folder, run `node ../tools/mutation.mjs` followed by a file in its `src/`, for example `src/overlay.ts` in `03-standard-testing`.",
+    ]}
+  >
+    <SpeakerCard slot="scene" />
+  </ExerciseScreen>
+</SectionLayout>

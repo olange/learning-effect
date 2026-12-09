@@ -1,0 +1,31 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Debrief from "../../components/Debrief.astro"
+import RoomTally from "../../components/RoomTally.tsx"
+import { liveReportTrial as t } from "../../data/trials.ts"
+import { section, sectionHref } from "../../data/sections.ts"
+
+const s = section("09")
+import "../../styles/sections/09.css"
+---
+<SectionLayout num="09" page="debrief" description="Live report debrief.">
+  <Debrief
+    question="How sure was each agent, and why?"
+    more={["What could you establish from the user's sentence alone, before you had a report?"]}
+    prompts={["Which line of the request log did your agent cite, and was it the first bad reply?"]}
+  >
+    <p class="debrief-lead">The user's sentence was: “I was in the workshop and then it said I wasn't signed in, but my vote still showed up on the slide.” In the teaching page's <a href={`${sectionHref(s)}#sentence-against-report`}>experiment</a>, reviewers given only that sentence were right in {t.sentence.right} of {t.sentence.of} answers, and reviewers given a report in {t.report.right} of {t.report.of}. That booth had two bugs that look alike to a user; yours has one, so the sentence alone points to it more easily. Here is the room's own split:</p>
+    <RoomTally
+      client:visible
+      id="09-report"
+      title="What the room's tables said"
+      checkName="pnpm check"
+      rows={[
+        { id: "sentence", label: "Tables whose agent, given only the sentence and the code, named the bug and was sure of it", check: "the check needs a replay, not a guess", placeholder: "for example, 2 of 8" },
+        { id: "sure-wrong", label: "Tables whose agent, given only the sentence, said it was sure and named a cause the replay did not support", check: "the replay shows which request first went wrong, however sure the agent was", placeholder: "for example, 3 of 8" },
+        { id: "report", label: "Tables whose agent, given the report, named the first bad reply", check: "replay reproduces the recorded replies from the report", placeholder: "for example, 7 of 8" },
+      ]}
+      note="Compare how sure each agent said it was with what it cited as evidence: a guess from the code, or a line of the request log."
+    />
+  </Debrief>
+</SectionLayout>

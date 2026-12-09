@@ -1,0 +1,14 @@
+{
+  "name": "@workshop/04-mutation-testing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node start.mjs",
+    "test": "node --test --test-timeout=10000 test/*.test.ts",
+    "check": "node check/run.mjs"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "catalog:",
+    "@stryker-mutator/tap-runner": "catalog:"
+  }
+}

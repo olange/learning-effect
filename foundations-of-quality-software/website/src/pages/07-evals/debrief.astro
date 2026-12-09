@@ -1,0 +1,45 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Debrief from "../../components/Debrief.astro"
+import RoomTally from "../../components/RoomTally.tsx"
+import { evalJudges, range, sourceHref } from "../../data/trials.ts"
+import "../../styles/sections/07.css"
+---
+<SectionLayout num="07" page="debrief" description="Evals debrief.">
+  <Debrief
+    prompts={[
+      "Which patches did you or your agent judge correct by reading them, before your grader ran?",
+      "Which of your grader's verdicts did pnpm check reject?",
+      "Which bad patch would you have merged without the held-out attempts?",
+    ]}
+    question="Did your grader refuse each bad attempt for the right reason?"
+  >
+    <RoomTally
+      client:visible
+      id="07-graders"
+      title="The room's graders, beside what the check requires"
+      checkName="pnpm check"
+      rows={[
+        { id: "four", label: "Tables whose grader judged all four patches right", check: "required: all four", placeholder: "for example, 6 of 8" },
+        { id: "held-out", label: "Tables whose grader also judged all five held-out attempts right", check: "required: all five", placeholder: "for example, 4 of 8" },
+        { id: "reason", label: "Tables whose grader refused a bad attempt for the wrong reason", check: "not checked: only the verdict counts", placeholder: "for example, 1 of 8" },
+      ]}
+      note="The gap between the first two rows is the attempts your grader never saw. The last row is the prompt above: a grader right for the wrong reason will be wrong on the next attempt."
+    />
+    <p class="debrief-lead">Your grader is a code-based grader. In a separate experiment on the polling server's results-cache ticket, we put a model-based grader beside one: {evalJudges.read.who} (Haiku is Anthropic's smaller, faster Claude model), each judging {evalJudges.attempts} agent-written attempts by reading them, against the hidden tests for the cache. All {evalJudges.attempts} were written by agents. Into {evalJudges.slips} of them we inserted one mistake each, so we knew which were wrong; the other {evalJudges.real} passed the hidden tests, and one of those was the version we had kept as our reference solution.</p>
+    <div class="dj">
+      <div class="tile tile-reader">
+        <div class="tile-who">Model-based grader: AI reviewers</div>
+        <div class="tile-big">{range(evalJudges.read.seconds, "s")}</div>
+        <div class="tile-sub">and about {evalJudges.read.tokens / 1000}k tokens per reviewer. All three refused the {evalJudges.slips} attempts with a mistake, and also refused our reference solution for a real race: a read of the results and a write could overlap. Our record does not give their verdicts on the other two correct attempts, so we cannot tell whether the reviewers would also have refused correct code that has no race.</div>
+      </div>
+      <div class="tile tile-check">
+        <div class="tile-who">Code-based grader: the hidden tests</div>
+        <div class="tile-big">about {evalJudges.check.seconds} s</div>
+        <div class="tile-sub">and no model tokens. They refused the {evalJudges.slips} attempts with a mistake and passed the other {evalJudges.real}, the race included, because no test runs those two requests at once.</div>
+      </div>
+    </div>
+    <p class="dj-src">Source: <a href={sourceHref(evalJudges.source)}>the evals experiment: AI reviewers and hidden tests on seven cache attempts</a></p>
+    <p class="caption">Use the model-based grader to find what the code-based one misses, then write that down as a test: from then on the code-based grader catches it on every run, at no model cost.</p>
+  </Debrief>
+</SectionLayout>

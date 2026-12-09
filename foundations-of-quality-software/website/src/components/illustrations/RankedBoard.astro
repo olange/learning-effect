@@ -1,0 +1,48 @@
+---
+// Section 05's scene: the board as `pnpm start` draws it, with the rules visible: the most popular
+// phrase first, a tie listed alphabetically, and a hidden phrase left off the board (shown greyed
+// beside it). The phrases are made up for the picture; no bug is drawn.
+---
+<svg class="illo" viewBox="0 0 360 220" role="img" aria-label="A word-cloud board: apple 5, then banana 3 and cherry 3 tied and listed alphabetically, then date 1. Beside it, a phrase the presenter hid, left off the board.">
+  <rect x="14" y="16" width="220" height="176" rx="10" class="illo-line" />
+  <text x="30" y="40" class="rb-head">The board</text>
+  <text x="30" y="70" class="rb-row">apple</text><text x="210" y="70" text-anchor="end" class="rb-row">5</text>
+  <path d="M30 78h170" class="illo-bar" />
+  <text x="30" y="102" class="rb-row">banana</text><text x="210" y="102" text-anchor="end" class="rb-row">3</text>
+  <path d="M30 110h102" class="illo-bar illo-bar-2" />
+  <text x="30" y="134" class="rb-row">cherry</text><text x="210" y="134" text-anchor="end" class="rb-row">3</text>
+  <path d="M30 142h102" class="illo-bar illo-bar-2" />
+  <text x="30" y="166" class="rb-row">date</text><text x="210" y="166" text-anchor="end" class="rb-row">1</text>
+  <path d="M30 174h34" class="illo-thin" />
+  <!-- the rules, as labels -->
+  <text x="248" y="70" class="rb-note">most popular first</text>
+  <text x="248" y="118" class="rb-note">a tie: alphabetical</text>
+  <path d="M244 104l-8 6 8 6" class="illo-thin" />
+  <rect x="246" y="146" width="100" height="40" rx="7" class="illo-paper rb-hidden" />
+  <text x="296" y="164" text-anchor="middle" class="rb-note">hidden phrase</text>
+  <text x="296" y="178" text-anchor="middle" class="rb-note">not on the board</text>
+</svg>
+<style>
+  .rb-head {
+    fill: var(--ink-3);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 650;
+  }
+  .rb-row {
+    fill: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .rb-note {
+    fill: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .rb-hidden {
+    opacity: 0.6;
+    stroke-dasharray: 4 3;
+  }
+</style>

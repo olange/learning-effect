@@ -1,0 +1,74 @@
+---
+// The agent loop, two ways: lint as a hook after every edit, and a model reviewing. The times and
+// tokens are measured (review trials, lint row). Then the concrete hook: a configuration that runs
+// lint after each edit, and the message the agent gets back, taken from checkout.ts's real lint
+// diagnostics (captured by the snippet pipeline at build time).
+import CodePanel from "../../components/CodePanel.astro"
+import DotPlot from "../../components/charts/DotPlot.tsx"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import { lintWeakReader, range, sourceHref, thousands, trials } from "../../data/trials.ts"
+import { slice } from "../../lib/snippets.ts"
+import { words } from "../01/words.ts"
+
+const t = trials.lint
+const loops = [
+  { id: "lint", who: "check", title: "Lint as a hook", steps: ["The agent edits a file", `Lint runs: ${range(t.check.seconds, "s", 1)}, no tokens`, "The message goes back", "The agent fixes the line"] },
+  { id: "read", who: "reader", title: "An AI agent reviews", steps: ["The agent edits a file", `A model reviews the code: ${range(t.read.seconds, "s")}, ${thousands(t.read.tokens)} tokens`, "The coding agent receives the review", "The agent fixes what the review named"] },
+]
+const ratio = [Math.round(t.read.seconds[0] / t.check.seconds[1]), Math.round(t.read.seconds[1] / t.check.seconds[0])] as const
+
+// The first lint diagnostic of "It compiles, and it is wrong", as the agent would receive it.
+const saveAll = slice("02/compiles", "save-all")
+const fed = saveAll.variants["lint"]?.diagnostics[0]
+const hookConfig = `{
+  "hooks": {
+    "PostToolUse": [{
+      "matcher": "Edit|Write",
+      "hooks": [{ "type": "command", "command": "pnpm lint 1>&2 || exit 2" }]
+    }]
+  }
+}`
+---
+<div class="loop">
+  <p class="loop-hook">A hook is a command that your coding agent's tool runs by itself at a set moment, such as after every file edit. Its output goes back to the agent as part of the conversation, so the agent sees a lint message right after the edit that caused it.</p>
+  <div class="loop-pair">
+    {loops.map((l) => (
+      <div class={`loop-card card loop-${l.who}`}>
+        <p class="loop-title"><span class={`key key-${l.who}`} />{l.title}</p>
+        <ol class="loop-steps">
+          {l.steps.map((s, i) => <li class={i === 1 ? "is-cost" : ""}>{s}</li>)}
+        </ol>
+        <p class="loop-again" aria-hidden="true">↺ and again after the next edit</p>
+      </div>
+    ))}
+  </div>
+  <p class="loop-src">Both found all {words(t.planted)} bugs: {t.read.who} in each of its {words(t.read.found.length)} reviews, the linter on every run. A review took {ratio[0]} to {ratio[1]} times as long as a lint run (computed from the two times). <a href={sourceHref(t.read.source)}>Source: the opening page's scoreboard, linting row</a>; <a href={sourceHref(t.check.source)}>lint timing on TypeScript 7.0.2</a>.</p>
+
+  <div class="loop-howto">
+    <h3 class="loop-howto-title">Putting lint in the loop</h3>
+    <p>For Claude Code, this goes in <code>.claude/settings.json</code> in your project. After every edit or new file, it runs <code>pnpm lint</code>. If lint fails, the command exits with code 2. For a hook that runs after a tool, Claude Code then passes what the command wrote to standard error back to the agent; <code>1>&amp;2</code> sends lint's normal output there, so the agent sees the lint messages. Other coding agents have similar hooks.</p>
+    <CodePanel code={hookConfig} lang="json" title=".claude/settings.json" static />
+    {fed && (
+      <div class="loop-fed">
+        <p class="loop-fed-head">What the agent receives after an edit that adds the <code>forEach</code> line from "It compiles, and it is wrong":</p>
+        <p class="loop-fed-msg"><code>{fed.code}</code> {fed.message.split("\n")[0]}</p>
+        <p class="loop-fed-note">The rule and the message are the linter's own, from checkout.ts above. The agent sees them seconds after its edit, while the file is still open, and before anyone reviews the change.</p>
+      </div>
+    )}
+  </div>
+
+  <aside class="loop-weak card">
+    <p class="eyebrow">The same bugs, reviewed by a smaller model</p>
+    <p>{lintWeakReader.who} ({lintWeakReader.about}) reviewed the same {words(lintWeakReader.planted)} bugs in two ways: once reading only the diff of the agents' change, the new code the bugs were put into, and once reading the whole server after that change was merged.</p>
+    <PredictReveal client:visible prompt={`Does ${lintWeakReader.who} find more of the ${lintWeakReader.planted} bugs in the diff alone, or in the whole server?`} label="Show what it found">
+      <p class="reveal-answer">{lintWeakReader.diff > lintWeakReader.audit ? "More in the diff" : lintWeakReader.diff < lintWeakReader.audit ? "More in the whole server" : "The same number"}: {lintWeakReader.diff} of {lintWeakReader.planted}, against {lintWeakReader.audit} of {lintWeakReader.planted} in the whole server, where it also described one of the inserted bugs as correct code. In the diff it missed the {words(lintWeakReader.missedMostSerious)} most serious: the two with the largest effect on what users of the server would see. (We do not describe them, because you can run this experiment yourself with <code>pnpm trial lint</code>.) The linter found all {t.check.found}, on every run.</p>
+      <DotPlot
+        label={`Bugs found, out of ${lintWeakReader.planted}, by ${lintWeakReader.who} and by the linter`}
+        rows={[
+          { label: `${lintWeakReader.who}: the diff, then the whole server`, dots: [lintWeakReader.diff, lintWeakReader.audit], domain: [0, lintWeakReader.planted], summary: `${lintWeakReader.diff} and ${lintWeakReader.audit} of ${lintWeakReader.planted}`, check: { value: t.check.found, label: `the linter: ${t.check.found}, every run` } },
+        ]}
+      />
+    </PredictReveal>
+    <p class="loop-src"><a href={sourceHref(lintWeakReader.source)}>Source: the linting experiment, with the smaller model (sources page)</a></p>
+  </aside>
+</div>

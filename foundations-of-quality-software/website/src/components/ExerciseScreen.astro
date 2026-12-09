@@ -1,0 +1,133 @@
+---
+// The screen left up while people work. It carries everything an exercise README held: the
+// question, the scenario, the commands, the steps, what a green check means, which files to
+// leave alone, and how to test the claim yourself.
+import Timer from "./Timer.tsx"
+import Gates from "./Gates.astro"
+import { inline } from "../lib/inline.ts"
+
+interface Props {
+  /** "00-type-safety", for the cd command. */
+  folder: string
+  /** The question the technique has to answer, in one or two sentences. */
+  question: string
+  /** What the room is looking at: two or three sentences. */
+  situation: string
+  commands: ReadonlyArray<{ cmd: string; does: string }>
+  /** What to do, in order. Backticks become code. */
+  steps: ReadonlyArray<string>
+  /** What `pnpm check` runs, left to right, matching check/run.mjs. */
+  gates: ReadonlyArray<{ name: string; detail: string }>
+  /** Files to leave unopened, and why. */
+  leaveAlone?: ReadonlyArray<{ path: string; why: string }>
+  /** Rules that are part of the exercise. */
+  rules?: ReadonlyArray<string>
+  /** How to test the claim yourself with your own agent. */
+  testYourself: ReadonlyArray<string>
+  minutes: number
+}
+
+const p = Astro.props
+---
+<div class="ex">
+  <section class="ex-top">
+    <div class="ex-question">
+      <p class="eyebrow">The question</p>
+      <p class="ex-q" set:html={inline(p.question)} />
+      <p class="ex-situation" set:html={inline(p.situation)} />
+    </div>
+    <div class="ex-run">
+      <div class="ex-scene" aria-hidden="true">
+        <slot name="scene" />
+      </div>
+      <section class="ex-commands" aria-label="Commands">
+        <div class="ex-cmd ex-cd">
+          <code>cd {p.folder}</code>
+          <span>From the workshop folder, the folder you downloaded or cloned (the opening page says what it is called).</span>
+        </div>
+        {p.commands.map((c) => (
+          <div class="ex-cmd">
+            <code>{c.cmd}</code>
+            <span set:html={inline(c.does)} />
+          </div>
+        ))}
+      </section>
+      <p class="ex-site" set:html={inline("To open this website on your own machine, run `pnpm site` from the workshop folder.")} />
+      <div class="ex-timer"><Timer client:idle minutes={p.minutes} /></div>
+    </div>
+  </section>
+
+  <section class="ex-grid">
+    <div class="ex-steps card">
+      <h3>What you do</h3>
+      <ol>
+        {p.steps.map((s, i) => (
+          <li><span class="ex-step-n" aria-hidden="true">{i + 1}</span><span set:html={inline(s)} /></li>
+        ))}
+      </ol>
+      {p.rules && p.rules.length > 0 && (
+        <ul class="ex-rules">
+          {p.rules.map((r) => <li set:html={inline(r)} />)}
+        </ul>
+      )}
+    </div>
+    {Astro.slots.has("code") && (
+      <div class="ex-code">
+        <slot name="code" />
+      </div>
+    )}
+    <div class="ex-side">
+      {Astro.slots.has("side") && <slot name="side" />}
+      {p.leaveAlone && p.leaveAlone.length > 0 && (
+        <div class="ex-leave card">
+          <h3>Leave these closed</h3>
+          <ul>
+            {p.leaveAlone.map((f) => (
+              <li><code>{f.path}</code> <span set:html={inline(f.why)} /></li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div class="ex-test card">
+        <h3>Test it yourself</h3>
+        {p.testYourself.map((t) => <p set:html={inline(t)} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="ex-green">
+    <h3>What must pass</h3>
+    <p class="ex-green-lead" set:html={inline("`pnpm check` runs these checks in order and succeeds when all pass. It never changes your code.")} />
+    <Gates gates={p.gates} />
+  </section>
+</div>
+
+<script>
+  // On a projector-width screen the commands and the timer must be visible without scrolling.
+  // Give the scene above them only the height that is left. If that is too little, move the scene
+  // below the timer at its full size instead of hiding it, so every reader still sees it.
+  const fitScene = (): void => {
+    const run = document.querySelector<HTMLElement>(".ex-run")
+    const scene = run?.querySelector<HTMLElement>(".ex-scene")
+    const timer = run?.querySelector<HTMLElement>(".ex-timer")
+    if (!run || !scene || !timer) return
+    scene.removeAttribute("data-below")
+    scene.style.removeProperty("--scene-h")
+    run.removeAttribute("data-dense")
+    if (window.innerWidth < 1000 || getComputedStyle(run).flexDirection !== "column") return
+    // A long command list: set it denser first if the timer would otherwise fall below the fold.
+    scene.setAttribute("data-below", "")
+    if (timer.getBoundingClientRect().bottom + window.scrollY > window.innerHeight - 16) run.setAttribute("data-dense", "")
+    scene.removeAttribute("data-below")
+    const svg = scene.querySelector<SVGElement>("svg")
+    if (!svg) return
+    const room = window.innerHeight - 16 - (timer.getBoundingClientRect().bottom + window.scrollY)
+    const height = svg.getBoundingClientRect().height + room
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    if (height < 5 * rem) scene.setAttribute("data-below", "")
+    else scene.style.setProperty("--scene-h", `${Math.min(height, 13 * rem)}px`)
+  }
+  fitScene()
+  window.addEventListener("resize", fitScene)
+  void document.fonts?.ready.then(fitScene)
+</script>

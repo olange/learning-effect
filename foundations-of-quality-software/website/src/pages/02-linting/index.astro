@@ -1,0 +1,154 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Beat from "../../components/Beat.astro"
+import CodePanel from "../../components/CodePanel.astro"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import ConceptQuestion from "../../components/ConceptQuestion.tsx"
+import CompilesWrong from "../../sections/02/CompilesWrong.tsx"
+import LintRules from "../../sections/02/LintRules.tsx"
+import LintLoop from "../../sections/02/LintLoop.astro"
+import LessonsTimeline from "../../sections/02/LessonsTimeline.tsx"
+import { highlight } from "../../lib/highlight.ts"
+import { inline } from "../../lib/inline.ts"
+import { slice, snippet, variant } from "../../lib/snippets.ts"
+import { effectRules, typescriptRules } from "../../data/lintRules.ts"
+import { rungs } from "../../data/ladder.ts"
+import { range, trials } from "../../data/trials.ts"
+import { words } from "../../sections/01/words.ts"
+import { section, sectionHref } from "../../data/sections.ts"
+import "../../styles/sections/02.css"
+
+const s = section("02")
+const previous = rungs[s.rung - 1]!
+const lint = trials.lint
+
+// Compiles, and is still wrong
+const cw = snippet("02/compiles")
+const cwParts = await Promise.all([["setup", "setup"], ["save-all", "saveAll"], ["invoice", "invoice"], ["receipt", "receipt"], ["notify", "notify"], ["run", "the run"]].map(async ([region, name]) => {
+  const r = slice("02/compiles", region)
+  const lint = r.variants["lint"]?.diagnostics ?? []
+  return { name: name!, html: await highlight(r.code, { diagnostics: lint }), lint }
+}))
+const cwTsc = variant("02/compiles", "compiler").diagnostics.length
+// The cost of noise: one file linted with every rule, and with only the rule that catches a bug.
+const noiseEvery = variant("02/noise", "every").diagnostics
+const noiseBug = variant("02/noise", "bugs").diagnostics[0]!
+const noiseAnswer = `Line ${noiseBug.line}: save(order) returns a promise that nothing awaits, so saveCheap reports it is done before any order is saved, and a failed save is never seen. It is 1 of the ${noiseEvery.length} messages; the other ${noiseEvery.length - 1} come from the style rules and the text rule eqeqeq, and none of them points at a line that does the wrong thing here. With only the bug-catching rule on, it is the only message.`
+// What each of the four rules checks, shown beside its messages in the reveal.
+const ruleNotes: Record<string, string> = {
+  "no-misused-promises": "An async function may not be passed where nothing waits for its promise, such as to forEach.",
+  "lazy-promise-in-effect-sync": "One of Effect's rules: the function given to Effect.sync may not return a promise, because Effect.sync does not wait for it.",
+  "restrict-template-expressions": "Only strings, numbers and similar simple values may go inside a template string.",
+  "switch-exhaustiveness-check": "A switch on a union must handle every member of it.",
+}
+const cwOutput = (cw.run?.stdout ?? "").split("\n")
+
+// Rule table
+const rules = [...typescriptRules, ...effectRules]
+
+// Lessons as rules
+const lesson = snippet("02/lesson")
+const lessonDiagnostic = variant("02/lesson", "lint").diagnostics[0]!
+const lessonHtml = await highlight(lesson.code, { diagnostics: [lessonDiagnostic] })
+
+// Concept question: four flagged lines, with the linter's real messages
+const lines = await Promise.all(["a", "b", "c", "d"].map(async (id, i) => {
+  const r = slice("02/concept", id)
+  const d = r.variants["lint"]?.diagnostics ?? []
+  return { id, n: i + 1, html: await highlight(r.code, { diagnostics: d }), message: d[0] ? `${d[0].code}: ${d[0].message.split("\n")[0]}` : "" }
+}))
+const options = [
+  { id: "a", html: inline("Lines 1 and 3") },
+  { id: "b", html: inline("Lines 2 and 4") },
+  { id: "c", html: inline("Only line 4") },
+  { id: "d", html: inline("All four") },
+]
+---
+<SectionLayout num="02" page="teach" description="Linting: mistakes the compiler accepts, the rules that catch them, and lint inside the agent's loop.">
+  <Beat id="recall" title="Does it compile, or is it right?" kicker="From last time">
+    <p slot="lead">Thirty seconds. The last two sections ended with the compiler checking your code. Here is one line from the next example, where <code>save</code> is an async function that writes an order to the database:</p>
+    <pre class="recall-line"><code>orders.forEach(async (order) =&gt; {"{"} await save(order) {"}"})</code></pre>
+    <PredictReveal client:visible mode="discuss" prompt="With your neighbour: will strict tsc complain about this line? And is it right? Then compare with our notes.">
+      <div class="recall card">
+        <p class="recall-claim">Strict tsc accepts it: the types fit. But <code>forEach</code> does not wait for the promises the callback returns, so the code after this line runs before any order is saved. The compiler proves the types fit; it does not check that you used the language and the library the way they are meant to be used. The next example shows what does.</p>
+        <p class="recall-next">Last section, typed errors, added one more thing it proves: {previous.catches.charAt(0).toLowerCase() + previous.catches.slice(1)}</p>
+      </div>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="compiles-and-wrong" title="It compiles, and it is wrong" kicker="Try it" wide>
+    <p slot="lead">This checkout example compiles, and it has mistakes in it. The last block of code is what runs: it saves two orders for Ada, A1 (paid) and A2 (refunded), prints an invoice and a receipt, and sends each order a notification. <code>Effect.runSync(e)</code>, new here, runs the Effect <code>e</code> (Effect values were introduced in section 01) right away and returns its result; it does not wait for promises.</p>
+    <p>Beside the compiler, we run a type-aware linter. A linter checks code against rules about how it should be written; a type-aware one asks the type checker what each value is, not only what the text says (the next part shows the difference). Here it runs rules about promises, Effects, template strings and <code>switch</code> statements; what each one checks is shown beside its messages after you run it.</p>
+    <p>Predict from the code what the compiler, the linter and the program will report, then compare all three results.</p>
+    <CompilesWrong client:visible fileName="checkout.ts" parts={cwParts} tscCount={cwTsc} output={cwOutput} notes={ruleNotes} />
+    <p class="caption">Match each lint message to a line of the output.</p>
+  </Beat>
+
+  <Beat id="two-depths" title="Reading the text, and asking the types" wide>
+    <p slot="lead">Some rules read only the text: a <code>==</code>, a variable nobody uses. Others ask the type checker what a value is: is this a promise, an Effect, an object? Those are the rules that catch the mistakes above. Below, the same file is linted twice, once with each kind of rule.</p>
+    <div class="depth">
+      <div class="depth-col">
+        <p class="depth-name">Reads the text <span>two rules: <code>eqeqeq</code> (use <code>===</code>, not <code>==</code>) and <code>no-unused-vars</code> (a variable nobody reads)</span></p>
+        <CodePanel snippet="02/depth" variant="syntax" title="greeting.ts" compilerLabel="Lint" />
+      </div>
+      <div class="depth-col">
+        <p class="depth-name">Asks the type checker <span>one rule: <code>restrict-template-expressions</code></span></p>
+        <CodePanel snippet="02/depth" variant="typed" title="greeting.ts" compilerLabel="Lint" predict="The last two lines look alike as text. Which template literal will the type-aware rule flag?" answer="It flags ${customer} on the last line (line 10, column 19). customer is a Customer object, so the template would print [object Object]; name is a string, so ${name} passes. The two lines differ only in the types of what goes in them." />
+      </div>
+    </div>
+    <p class="caption">Guess first, then switch lint on in each panel. To answer type questions, the linter asks its own copy of the type checker; the exercise page names the tools.</p>
+  </Beat>
+
+  <Beat id="rules" title="Keep the rules that catch bugs" kicker="Reference" wide>
+    <p slot="lead">In the last example, the two templates differ only in the type of what goes in them, so only a rule that knows the types could tell <code>name</code> from <code>customer</code>. Most of the rules that catch bugs are like that. Below is the short list: the rules that catch the mistakes on this page, including the one in "Turn a lesson into a rule" below, and a few like them, each with what breaks without it, followed by three style rules for contrast.</p>
+    <LintRules rules={rules} />
+    <p class="caption">Turn on the rules that catch bugs, and make them errors. The next part shows why the style rules cost something.</p>
+  </Beat>
+
+  <Beat id="noise" title="The cost of a noisy linter" kicker="Try it" wide>
+    <p slot="lead">The same file, linted two ways. On the left, every rule is on: three style rules, the text rule <code>eqeqeq</code>, and one rule that catches a bug. On the right, only the bug-catching rule is on. Switch lint on in the left panel first, and look for the one message that points at a line that does the wrong thing when it runs. Then switch it on in the right panel.</p>
+    <div class="t2-pair">
+      <CodePanel snippet="02/noise" variant="every" title="every rule on" compilerLabel="Lint" predict="Every rule is on. Which line does the wrong thing when it runs?" answer={noiseAnswer} />
+      <CodePanel snippet="02/noise" variant="bugs" title="only the rules that catch bugs" compilerLabel="Lint" />
+    </div>
+    <p class="caption">A linter full of style warnings teaches people, and agents, to skim past its messages, and the one that matters scrolls by with the rest.</p>
+  </Beat>
+
+  <Beat id="agent-loop" title="Lint inside the agent's loop" kicker="Measured" wide>
+    <p slot="lead">In a separate experiment on the full polling server, we inserted {words(lint.planted)} bugs that lint rules detect into an agent-written change (two new features that coding agents had added to the server, merged together; we put the bugs inside that change), on purpose, so we knew exactly how many there were to find. {lint.read.who} (Anthropic's Claude Opus model) found all of them in each of its {words(lint.read.found.length)} reviews. The linter also found all of them, taking {range(lint.check.seconds, "s", 1)} per run and using no model tokens. Below, the two ways of putting a check inside an agent's work loop, what each costs, and how to set up the cheap one.</p>
+    <LintLoop />
+    <p class="caption">Run lint as a hook after every edit. The agent gets the message while it still has the file open.</p>
+  </Beat>
+
+  <Beat id="lessons-as-rules" title="Turn a lesson into a rule" wide>
+    <p slot="lead">A postmortem that ends in "be more careful" depends on everyone remembering. A lint rule does not.</p>
+    <LessonsTimeline client:visible html={lessonHtml} diagnostic={lessonDiagnostic} />
+    <p class="caption">Step through the example, then consider whether a lint rule could detect the mistake behind one of your team's incidents.</p>
+  </Beat>
+
+  <Beat id="concept-question" title="Bug or style?" kicker="Vote" wide>
+    <p slot="lead">Four lines, each flagged by a lint rule. The messages are the linter's own.</p>
+    <ol class="cq-lines">
+      {lines.map((l) => (
+        <li>
+          <span class="cq-letter">{l.n}</span>
+          <div class="code is-compiler-on"><div class="code-body" set:html={l.html} /></div>
+          <span class="cq-msg">{l.message}</span>
+        </li>
+      ))}
+    </ol>
+    <ConceptQuestion
+      client:visible
+      id="02-bug-or-style"
+      question="Which of these flags point at a bug: a line that does the wrong thing when it runs?"
+      options={options}
+      answer="b"
+      why="Lines 2 and 4. Line 2 sorts numbers as strings, so [10, 9, 1] comes out as [1, 10, 9]. Line 4 prints [object Object]. Lines 1 and 3 are style: the program runs the same with or without the fix. Line 2 is easy to miss because it looks finished."
+    />
+  </Beat>
+
+  <Beat id="your-turn" title="Your turn" kicker="Exercise">
+    <p slot="lead">Code the compiler accepts, and four rules someone turned off to ship a release. Turn them back on and fix what they name.</p>
+    <p><a class="btn btn-primary btn-lg" href={sectionHref(s, "exercise")}>Open the exercise</a></p>
+  </Beat>
+</SectionLayout>

@@ -1,0 +1,48 @@
+---
+// Reader against check, for one trial: what each found, how long it took, and what it cost.
+// Every number comes from src/data/trials.ts and links to its source.
+import { range, sourceHref, thousands, trials, type TrialId } from "../data/trials.ts"
+
+interface Props {
+  trial: TrialId
+  /** Optional heading over the card. */
+  title?: string
+}
+
+const { trial, title } = Astro.props
+const t = trials[trial]
+const reads = t.read.found.length
+const ratioLow = Math.round(t.read.seconds[0] / t.check.seconds[1])
+const ratioHigh = Math.round(t.read.seconds[1] / t.check.seconds[0])
+---
+<figure class="score card">
+  <figcaption class="score-head">
+    <span class="prov prov-measured">Measured</span>
+    <span class="score-title">{title ?? `${t.technique}: ${t.planted} bugs inserted on purpose into the full polling server`}</span>
+  </figcaption>
+  <p class="score-intro">The bugs were {t.bugs}. Each {t.read.who} review was a fresh session that, without running anything, read {t.sees}. The automated check, {t.check.name} ({t.check.about}), ran on {t.checkSees}.</p>
+  <div class="score-cols">
+    <div class="score-col score-reader">
+      <p class="score-who"><i aria-hidden="true" />{t.read.who}, code review</p>
+      <dl>
+        <div><dt>Found</dt><dd><strong>{t.read.found.join(", ")}</strong> of {t.planted}<span class="score-sub">{reads} reviews</span></dd></div>
+        <div><dt>Time</dt><dd><strong>{range(t.read.seconds, "s")}</strong><span class="score-sub">per review</span></dd></div>
+        <div><dt>Tokens</dt><dd><strong>{thousands(t.read.tokens)}</strong><span class="score-sub">per review</span></dd></div>
+      </dl>
+      <a class="score-src" href={sourceHref(t.read.source)}>Source</a>
+    </div>
+    <div class="score-col score-check">
+      <p class="score-who"><i aria-hidden="true" />{t.check.name === "tsc" ? <code>tsc</code> : t.check.name}</p>
+      <dl>
+        <div><dt>Found</dt><dd><strong>{t.check.found}</strong> of {t.planted}<span class="score-sub">every run</span></dd></div>
+        <div><dt>Time</dt><dd><strong>{range(t.check.seconds, "s", 1)}</strong><span class="score-sub">per run</span></dd></div>
+        <div><dt>Tokens</dt><dd><strong>0</strong><span class="score-sub">no model involved</span></dd></div>
+      </dl>
+      <a class="score-src" href={sourceHref(t.check.source)}>Source</a>
+    </div>
+  </div>
+  {"baseline" in t && t.baseline && (
+    <p class="score-foot">{t.baseline.name[0]?.toUpperCase()}{t.baseline.name.slice(1)}, {t.baseline.about}, found {t.baseline.found} of {t.planted}. <a href={sourceHref(t.baseline.source)}>Source</a></p>
+  )}
+  <p class="score-foot">The check's time is for the whole check command, <code>pnpm trial {t.id} --check</code>, timed by the command itself, after it has made its copy of the server. Each AI review took {ratioLow}–{ratioHigh} times as long as the check. Computed from the times above.</p>
+</figure>

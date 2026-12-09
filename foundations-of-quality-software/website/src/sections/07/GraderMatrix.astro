@@ -1,0 +1,51 @@
+---
+// "A grader is a classifier", on the page's own example: each of the five graders from "Five
+// graders, from weak to strong" scored against the six attempts' labels (A does the task, B to F do
+// not). Every count is computed from the same rules and verdicts the grader table uses.
+import type { LadderAttempt, Rung } from "./GraderLadder.tsx"
+
+interface Props {
+  rungs: ReadonlyArray<Rung>
+  attempts: ReadonlyArray<LadderAttempt>
+}
+const { rungs, attempts } = Astro.props
+const passes = (a: LadderAttempt, rung: number) => a.caughtAt === null || a.caughtAt > rung
+const rows = rungs.map((r, i) => {
+  const goodPassed = attempts.filter((a) => a.good && passes(a, i)).length
+  const goodRefusedIds = attempts.filter((a) => a.good && !passes(a, i)).map((a) => a.id)
+  const goodRefused = goodRefusedIds.length
+  const badPassed = attempts.filter((a) => !a.good && passes(a, i))
+  const badRefused = attempts.filter((a) => !a.good && !passes(a, i)).length
+  return { n: i + 1, name: r.name, goodPassed, goodRefused, goodRefusedIds, badPassed, badRefused, right: goodPassed + badRefused }
+})
+const good = attempts.filter((a) => a.good).length
+const bad = attempts.length - good
+---
+<div class="gm">
+  <div class="gm-wrap">
+    <table class="gm-table">
+      <thead>
+        <tr>
+          <th scope="col">Grader</th>
+          <th scope="col">Good attempts accepted<span>of {good}</span></th>
+          <th scope="col">Bad attempts refused<span>of {bad}</span></th>
+          <th scope="col">False accepts<span>bad, let through</span></th>
+          <th scope="col">False rejects<span>good, refused</span></th>
+          <th scope="col">Right<span>of {attempts.length}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row"><span class="gl-n">{r.n}</span> {r.name}</th>
+            <td>{r.goodPassed}</td>
+            <td>{r.badRefused}</td>
+            <td class={r.badPassed.length > 0 ? "is-bad" : ""}>{r.badPassed.length}{r.badPassed.length > 0 && <span> ({r.badPassed.map((a) => a.id).join(", ")})</span>}</td>
+            <td class={r.goodRefused > 0 ? "is-bad" : ""}>{r.goodRefused}{r.goodRefused > 0 && <span> ({r.goodRefusedIds.join(", ")})</span>}</td>
+            <td><strong>{r.right}</strong></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</div>

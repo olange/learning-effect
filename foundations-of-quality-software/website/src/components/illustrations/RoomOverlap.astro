@@ -1,0 +1,36 @@
+---
+// Section 08's scene: a presenter screen with two polls, one live, and two phones tapping at the
+// same moment. Their two requests overlap on a timeline under the screen.
+---
+<svg class="illo" viewBox="0 0 360 240" role="img" aria-label="A presenter screen with two polls and a tally marked with a question mark, and two phones, A and B, tapping at the same moment; their two requests overlap on a timeline, and the question is whether the screen shows something no one-at-a-time order of the two requests could give">
+  <!-- presenter screen with two polls -->
+  <rect x="80" y="10" width="200" height="104" rx="10" class="illo-line" />
+  <path d="M180 114v14M150 128h60" class="illo-line" />
+  <rect x="96" y="26" width="78" height="72" rx="6" class="illo-thin" />
+  <rect x="186" y="26" width="78" height="72" rx="6" class="illo-line" />
+  <path d="M112 86V64M128 86V54M144 86V70" class="illo-bar illo-bar-2" />
+  <path d="M204 86V50M220 86V66M236 86V44" class="illo-bar" />
+  <circle cx="254" cy="36" r="4" class="illo-fill" />
+  <!-- two phones -->
+  <rect x="22" y="104" width="50" height="86" rx="9" class="illo-line" />
+  <path d="M39 112h16" class="illo-thin" />
+  <rect x="31" y="128" width="32" height="10" rx="3" class="illo-fill" />
+  <rect x="31" y="144" width="32" height="10" rx="3" class="illo-thin" />
+  <circle cx="56" cy="133" r="12" class="illo-ripple" />
+  <rect x="288" y="104" width="50" height="86" rx="9" class="illo-line" />
+  <path d="M305 112h16" class="illo-thin" />
+  <rect x="297" y="128" width="32" height="10" rx="3" class="illo-thin" />
+  <rect x="297" y="144" width="32" height="10" rx="3" class="illo-fill" />
+  <circle cx="322" cy="149" r="12" class="illo-ripple" />
+  <!-- two requests, overlapping in time -->
+  <path d="M92 168h120M140 188h120" class="illo-line" />
+  <path d="M92 162v12M212 162v12M140 182v12M260 182v12" class="illo-thin" />
+  <path d="M140 160v40M212 160v40" class="illo-thin" stroke-dasharray="3 4" />
+  <!-- labels: which phone sent which request, and a tally nobody can trust yet -->
+  <text x="47" y="206" text-anchor="middle" class="illo-word">phone A</text>
+  <text x="313" y="206" text-anchor="middle" class="illo-word">phone B</text>
+  <text x="86" y="172" text-anchor="end" class="illo-word">A</text>
+  <text x="266" y="192" text-anchor="start" class="illo-word">B</text>
+  <text x="236" y="62" text-anchor="middle" class="illo-q">?</text>
+  <text x="180" y="234" text-anchor="middle" class="illo-word">tally ≠ any one-at-a-time order?</text>
+</svg>

@@ -1,0 +1,45 @@
+---
+// Section 07's scene: the problem, as `pnpm start` reports it. Four patch cards, each stamped
+// "grader: pass" by the grader you were given, and a question over them: which really work? The
+// patches are drawn as lines, not code, and nothing says which patch is good or bad.
+---
+<svg class="illo" viewBox="0 0 360 220" role="img" aria-label="Four patch cards, each stamped grader: pass by the given grader, with a question over them: which really work?">
+  <text x="180" y="22" text-anchor="middle" class="pc-text">Which of these really work?</text>
+  <g>
+    <rect x="16" y="40" width="72" height="104" rx="8" class="illo-paper" />
+    <path d="M28 60h40M28 74h48M28 88h30M28 102h44M28 116h36" class="illo-thin" />
+    <rect x="102" y="40" width="72" height="104" rx="8" class="illo-paper" />
+    <path d="M114 60h44M114 74h30M114 88h48M114 102h36M114 116h40" class="illo-thin" />
+    <rect x="188" y="40" width="72" height="104" rx="8" class="illo-paper" />
+    <path d="M200 60h36M200 74h48M200 88h40M200 102h30M200 116h44" class="illo-thin" />
+    <rect x="274" y="40" width="72" height="104" rx="8" class="illo-paper" />
+    <path d="M286 60h48M286 74h36M286 88h44M286 102h40M286 116h30" class="illo-thin" />
+  </g>
+  <g>
+    <text x="52" y="168" text-anchor="middle" class="pc-stamp">grader: pass</text>
+    <text x="138" y="168" text-anchor="middle" class="pc-stamp">grader: pass</text>
+    <text x="224" y="168" text-anchor="middle" class="pc-stamp">grader: pass</text>
+    <text x="310" y="168" text-anchor="middle" class="pc-stamp">grader: pass</text>
+  </g>
+  <text x="180" y="200" text-anchor="middle" class="pc-cap">what pnpm start reports for the four patches</text>
+</svg>
+<style>
+  .pc-text {
+    fill: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .pc-stamp {
+    fill: var(--good);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .pc-cap {
+    fill: var(--ink-3);
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 600;
+  }
+</style>

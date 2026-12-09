@@ -1,0 +1,187 @@
+---
+import { url } from "../../lib/url.ts"
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import Beat from "../../components/Beat.astro"
+import PredictReveal from "../../components/PredictReveal.tsx"
+import ConceptQuestion from "../../components/ConceptQuestion.tsx"
+import SilentBugs from "../../sections/01/SilentBugs.astro"
+import SortErrors, { type ErrorCard } from "../../sections/01/SortErrors.tsx"
+import ErrorModels, { type ModelRow } from "../../sections/01/ErrorModels.tsx"
+import ErrorUnion, { type UnionView } from "../../sections/01/ErrorUnion.tsx"
+import SameError, { type Layer } from "../../sections/01/SameError.tsx"
+import DefectEdge from "../../sections/01/DefectEdge.tsx"
+import { highlight } from "../../lib/highlight.ts"
+import { inline } from "../../lib/inline.ts"
+import { slice } from "../../lib/snippets.ts"
+import { errorModels } from "../../data/languages.ts"
+import { rungs } from "../../data/ladder.ts"
+import { section, sectionHref } from "../../data/sections.ts"
+import "../../styles/sections/01.css"
+
+const s = section("01")
+const previous = rungs[s.rung - 1]!
+
+// Sort the errors
+const cards: ErrorCard[] = [
+  { id: "sold-out", label: "Ticket sold out", answer: "expected", why: "The buyer can pick another show." },
+  { id: "file", label: "File not found", answer: null, why: "Expected when someone can fix it: pick another file, or create the config. A defect only when nobody can, such as a file your own build was meant to ship." },
+  { id: "oom", label: "Out of memory", answer: "defect", why: "Nothing near the failure can fix it." },
+  { id: "index", label: "Index out of bounds", answer: "defect", why: "The code that computed the index has a bug." },
+  { id: "email", label: "Invalid email", answer: null, why: "Expected when a person typed it. A defect when it comes from your own database, which should only hold valid ones." },
+  { id: "timeout", label: "Network timeout", answer: null, why: "Expected while someone up the chain can act on it: the caller retries, or the customer tries later or pays another way. A defect only when nobody can, such as a timeout from a service your own code must always reach." },
+  { id: "null", label: "Null dereference", answer: "defect", why: "A bug. No caller can answer it." },
+  { id: "assert", label: "Assertion failed", answer: "defect", why: "The code broke a rule it set for itself." },
+  { id: "declined", label: "Card declined", answer: "expected", why: "The buyer can try another card." },
+]
+
+// Languages
+// Four rows: Java and Rust, which the lead names, then plain TypeScript's one channel and Effect's two.
+const keep = ["java", "rust", "typescript", "effect"]
+const rows: ModelRow[] = keep.map((id) => errorModels.find((m) => m.id === id)!).map((m) => ({
+  id: m.id,
+  language: m.language,
+  expected: inline(m.expected),
+  defects: inline(m.defects),
+  forced: m.forced,
+  forcedText: inline(m.forcedText),
+  docs: m.docs,
+}))
+
+// The error union: one view per combination of handlers, with tsc's real diagnostic
+const setup = slice("01/union", "setup")
+const views: Record<string, UnionView> = {}
+for (const key of ["none", "t", "i", "it", "n", "nt", "ni", "nit"]) {
+  const r = slice("01/union", `h-${key}`)
+  const d = r.variants["default"]?.diagnostics ?? []
+  const match = d[0]?.message.match(/^Type 'Effect<Quote, (.+), never>' is not assignable/)
+  views[key] = {
+    html: await highlight(r.code, { diagnostics: d }),
+    diagnostics: d,
+    left: match?.[1]?.split(" | ") ?? [],
+  }
+}
+const setupHtml = await highlight(setup.code)
+// A fourth toggle: a handler for a tag that is not in E, with tsc's real error.
+{
+  const r = slice("01/union", "h-extra")
+  const d = r.variants["default"]?.diagnostics ?? []
+  views["extra"] = { html: await highlight(r.code, { diagnostics: d }), diagnostics: d, left: [] }
+}
+
+// The same error at different layers
+const layers: Layer[] = [
+  { id: "readFile", name: "readFile", knows: "Only that the path does not exist. It cannot tell whether the file was optional." },
+  { id: "loadConfig", name: "loadConfig", knows: "That this file is the configuration, and that the server needs it. This is the layer that can decide what a missing file means." },
+  { id: "startServer", name: "startServer", knows: "Only that the server could not start. It knows nothing about files or paths." },
+]
+const readHtml = await highlight(slice("01/layers", "read").code)
+const domainHtml = await highlight(slice("01/layers", "domain").code)
+const defectHtml = await highlight(slice("01/layers", "defect").code)
+
+// Concept question
+// A new case for transfer: the "Network timeout" card from the sort, at a layer that has already retried.
+const options = [
+  { id: "a", html: inline("Pass `NetworkTimeout` up unchanged, so the HTTP handler receives a network error.") },
+  { id: "b", html: inline("Turn it into `PaymentUnavailable`, so the shop can tell the customer that payment is down and to try again later.") },
+  { id: "c", html: inline("Retry the charge again.") },
+  { id: "d", html: inline("Turn it into a defect with `Effect.orDie`.") },
+]
+
+// Reading E off a signature: three declarations, highlighted from a checked snippet.
+const readE = await highlight(slice("01/read-e", "signatures").code)
+---
+<SectionLayout num="01" page="teach" description="Typed errors: expected failures in the type, defects at the edge, and the compiler checking the difference.">
+  <Beat id="recall" title="What did the compiler prove?" kicker="From last time">
+    <p slot="lead">Thirty seconds. In section 00, the type checker proved that each value fits where it is used. Here is a signature it would accept:</p>
+    <pre class="recall-sig"><code>function loadConfig(path: string): Config</code></pre>
+    <PredictReveal client:visible mode="discuss" prompt="With your neighbour: what can go wrong when you call loadConfig, and where does its type say so? Then compare with our notes.">
+      <div class="recall card">
+        <p class="eyebrow">Section 00, {previous.label.toLowerCase()}, catches</p>
+        <p class="recall-claim">{previous.catches}</p>
+        <p class="recall-next">A missing file, no permission to read it, or broken JSON can all go wrong, and nothing in <code>Config</code> says so: an ordinary return type does not list the failures a call may throw. This section puts expected failures into the type, so the compiler can check that each one is handled.</p>
+      </div>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="two-silent-bugs" title="Two silent bugs" kicker="Try it" wide>
+    <p slot="lead">Both files compile with no errors. Predict each run before you play it.</p>
+    <SilentBugs />
+    <p class="caption">Compare what each program reports with what actually happened. One catches too much, the other too little.</p>
+  </Beat>
+
+  <Beat id="two-lanes" title="Two kinds of failure, and where each stops" wide>
+    <p slot="lead">The rest of this section uses Effect, the TypeScript library the polling app is written in. In a shop written with it, a sold-out item is an expected failure, and a programming fault is a defect. Effect sends the two kinds through different channels; expected errors go through <code>E</code>, its error channel. The shop has four layers, from the inside out: the domain, the services, the HTTP handler and the process edge. Play three runs and compare where each failure stops, what the user sees and what the logs say.</p>
+    <dl class="lanes-defs">
+      <div><dt>Expected error</dt><dd>A failure the caller can respond to, such as <code>OutOfStock</code>. It is in the Effect error type <code>E</code>.</dd></div>
+      <div><dt>Defect</dt><dd>A programming fault, such as a <code>TypeError</code> from reading a price table that returned null, or an environmental failure that this operation cannot recover from. It is outside <code>E</code>.</dd></div>
+      <div><dt><code>catchTag</code> and <code>catchTags</code></dt><dd>Effect's handlers for named expected errors, one or several. Here the services layer and the HTTP handler use them.</dd></div>
+      <div><dt><code>catchCause</code></dt><dd>A catch-all: it catches every failure, expected errors and defects alike (Effect calls the record of a failure its cause).</dd></div>
+      <div><dt>Process edge</dt><dd>The outermost code of the program, which logs anything that reaches it and reports an error.</dd></div>
+    </dl>
+    <DefectEdge client:visible />
+    <p class="caption">Play the three runs in order. The third is the catch-all from the start of this section, moved into the services layer.</p>
+  </Beat>
+
+  <Beat id="sort-the-errors" title="Sort the errors" kicker="Try it" wide>
+    <p slot="lead">Choose expected error or defect for each card. Some cards may have no single answer. If your answer depends on the caller, explain what context you would need before checking the result.</p>
+    <SortErrors client:visible cards={cards} />
+    <p class="caption">Sort every card, then check.</p>
+  </Beat>
+
+  <Beat id="languages" title="One channel, or two" wide>
+    <p slot="lead">Plain TypeScript has one mechanism for both kinds: anything can throw, and no signature says what. Java's checked exceptions and Rust's <code>Result</code> are the familiar alternatives, where the declared kind is part of the signature. Effect gives TypeScript the same second channel.</p>
+    <ErrorModels rows={rows} sourcesHref={url("/sources/#language-documentation")} />
+  </Beat>
+
+  <Beat id="reading-effect" title="Reading Effect code" wide>
+    <p slot="lead">The next examples are Effect code. An Effect is a description of work that has not run yet; its type says what it produces and how it can fail. These names are all you need to read them.</p>
+    <dl class="effect-read">
+      <div><dt><code>Effect.Effect&lt;A, E&gt;</code></dt><dd>Work that succeeds with a value of type <code>A</code> or fails with an expected error of type <code>E</code>. <code>Effect.Effect&lt;Quote&gt;</code>, with no <code>E</code>, cannot fail with an expected error.</dd></div>
+      <div><dt><code>Effect.succeed(x)</code> and <code>Effect.fail(e)</code></dt><dd>An Effect that succeeds with <code>x</code>, and one that fails with the expected error <code>e</code>, which goes into <code>E</code>.</dd></div>
+      <div><dt><code>Effect.sync(() =&gt; …)</code></dt><dd>Runs a plain function. If the function throws, that is a defect, so it stays out of <code>E</code>.</dd></div>
+      <div><dt><code>Data.TaggedError("Name")</code></dt><dd>Defines an error class whose tag is <code>Name</code>. <code>catchTag</code> matches on that tag.</dd></div>
+      <div><dt><code>x.pipe(f, g)</code></dt><dd>Applies <code>f</code> to <code>x</code>, then <code>g</code> to the result. Handlers are added this way.</dd></div>
+      <div><dt><code>Effect.map(f)</code></dt><dd>Turns the success value with <code>f</code>; failures pass through unchanged.</dd></div>
+      <div><dt><code>Effect.catchTag("Name", handler)</code></dt><dd>Handles the expected error whose tag is <code>Name</code>, and removes it from <code>E</code>.</dd></div>
+      <div><dt><code>Effect.orDie</code></dt><dd>Turns every expected error left in <code>E</code> into a defect, so <code>E</code> becomes empty.</dd></div>
+      <div><dt><code>Effect.gen(function* () {"{ … }"})</code></dt><dd>Runs steps in order. Inside it, <code>yield* x</code> runs the Effect <code>x</code> and gives its result.</dd></div>
+    </dl>
+  </Beat>
+
+  <Beat id="error-union" title="The compiler tracks the union" kicker="Try it" wide>
+    <p slot="lead">This quote-making workflow, <code>shipping</code>, runs three functions in order: <code>findCustomer</code>, <code>checkAddress</code> and <code>quoteShipping</code>. Each can fail with a different expected error. Effect combines those errors into a union in <code>E</code>, and each <code>catchTag</code> handler removes the error it handles. The declared result, <code>Effect.Effect&lt;Quote&gt;</code>, has no <code>E</code>, which means it may not fail with any expected error, so every one must be handled.</p>
+    <ErrorUnion client:visible setupHtml={setupHtml} views={views} />
+    <p class="caption">Turn handlers off one at a time and read the message. Without the declared type, the leftover errors would widen the inferred <code>E</code> and nothing would complain. Every message is tsc 7.0.2's own.</p>
+  </Beat>
+
+  <Beat id="read-e" title="Read the failures off the signature" kicker="Try it" wide>
+    <p slot="lead">With <code>E</code> in the type, a signature tells you which expected errors a caller must handle, before you read the body. Three declarations, each a function that returns an Effect:</p>
+    <div class="read-e" set:html={readE} />
+    <PredictReveal client:visible prompt="For each function, which expected errors must a caller handle? And which one can fail only with a defect?" label="Show the answer">
+      <p class="reveal-answer"><code>loadConfig</code>: <code>ConfigMissing</code>. <code>readText</code>: <code>FileNotFound</code> and <code>PermissionDenied</code>, the union in its <code>E</code>. <code>quote</code>: nothing; it can fail only with a defect. You read each one from <code>E</code>, the second type argument: <code>quote</code> has no <code>E</code>, so anything that goes wrong inside it is a defect, and a caller has nothing to handle.</p>
+    </PredictReveal>
+  </Beat>
+
+  <Beat id="layers" title="The same error at different layers" kicker="Try it" wide>
+    <p slot="lead">Consider a server that cannot start without its configuration file. A missing file can mean different things to <code>readFile</code>, <code>loadConfig</code>, and <code>startServer</code>; select each function to see what it knows.</p>
+    <SameError client:visible layers={layers} readHtml={readHtml} domainHtml={domainHtml} defectHtml={defectHtml} />
+    <p class="caption">Select <code>loadConfig</code> and compare the two conversions. Which one gives <code>startServer</code>, and through it the person running the server, enough information to create the missing file? Decide before you open the second conversion.</p>
+  </Beat>
+
+  <Beat id="concept-question" title="A timeout after three retries" kicker="Vote">
+    <p slot="lead">A new case: the "Network timeout" card from the sort. In a shop's checkout, <code>chargeCard</code> calls the payment provider. It has already retried three times, and the provider is still not answering, so it fails with <code>NetworkTimeout</code>. The checkout service decides what that error becomes before the HTTP handler sees it. The customer cannot fix the network, but can try again later or pay another way.</p>
+    <ConceptQuestion
+      client:visible
+      id="01-timeout"
+      question="What should the checkout service turn NetworkTimeout into?"
+      options={options}
+      answer="b"
+      why="B. As the sort's Network timeout card said, a timeout stays expected while someone up the chain can act on it. Retrying no longer helps, but the customer can still try later or pay another way, so it stays expected; and checkout, the layer that knows what the timeout means here, names it PaymentUnavailable. A leaks a network detail that the HTTP handler cannot turn into a useful answer. C: chargeCard has already retried three times, so a fourth try only makes the customer wait longer. D reports something the customer can act on as a crash with a stack trace."
+    />
+  </Beat>
+
+  <Beat id="your-turn" title="Your turn" kicker="Exercise">
+    <p slot="lead">The exercise currently gives every failed vote the same response. Represent the expected failures, those a voter can do something about, as typed errors, handle each appropriately, and use the compiler to identify unhandled cases.</p>
+    <p><a class="btn btn-primary btn-lg" href={sectionHref(s, "exercise")}>Open the exercise</a></p>
+  </Beat>
+</SectionLayout>

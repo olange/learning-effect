@@ -1,0 +1,33 @@
+---
+// The one-screen debrief after an exercise. The section's own prompt leads; further prompts of the
+// section's own may follow; one shared prompt closes. Put a RoomTally (the room's own results) or
+// other new evidence in the default slot. Do not repeat a measurement shown on the teach page or the
+// opening (website-relevance-plan.md, "Repeated measurements").
+import { inline } from "../lib/inline.ts"
+
+interface Props {
+  /** The section's own prompt. It comes first. */
+  question: string
+  /** More prompts of the section's own, after the first. Optional. */
+  more?: ReadonlyArray<string>
+  /** Replaces the shared closing prompt, for a section where it does not fit. Any number. Optional. */
+  prompts?: ReadonlyArray<string>
+}
+
+const shared = ["What did your agent claim before you ran `pnpm check`, and what did the check find that the agent did not?"]
+const { question, more = [], prompts } = Astro.props
+const shown = [question, ...more, ...(prompts ?? shared)].map((text, i) => ({ n: String(i + 1), text, own: i <= more.length }))
+---
+<div class="debrief">
+  <ol class="debrief-prompts">
+    {shown.map((p) => (
+      <li class:list={[{ "debrief-own": p.own }]}><span class="debrief-n" aria-hidden="true">{p.n}</span><span set:html={inline(p.text)} /></li>
+    ))}
+  </ol>
+  <p class="debrief-key">This page does not list the exercise's mistakes or say where they are. The site has no answer key, so that the exercises still work for anyone who reads ahead. Check your work against <code>pnpm check</code> instead: when every check it runs (the numbered list under “What must pass” on the exercise page) is green (passing), the exercise is done.</p>
+  {Astro.slots.has("default") && (
+    <div class="debrief-evidence">
+      <slot />
+    </div>
+  )}
+</div>

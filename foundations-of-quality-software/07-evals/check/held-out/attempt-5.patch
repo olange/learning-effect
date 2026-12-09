@@ -1,0 +1,11 @@
+--- a/cast.ts
++++ b/cast.ts
+@@ -16,6 +16,8 @@
+ }
+ 
+ export function cast(ballot: Ballot, choice: Choice): Receipt {
++  const open = ballot.status === "open"
++  if (!open) return { accepted: open, counts: ballot.counts }
+   const counts = { ...ballot.counts, [choice]: ballot.counts[choice] + 1 }
+   return { accepted: true, counts }
+ }

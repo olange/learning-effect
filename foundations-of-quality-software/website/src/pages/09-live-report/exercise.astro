@@ -1,0 +1,72 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import { section } from "../../data/sections.ts"
+import BoothReport from "../../components/illustrations/BoothReport.astro"
+import CodePanel from "../../components/CodePanel.astro"
+import { inline } from "../../lib/inline.ts"
+import "../../styles/sections/09.css"
+
+// The booth's intended behaviour. The tests in test/ and the comments in src/booth.ts state parts
+// of it; this list states all of it, without saying where the code departs from it.
+const boothRules = [
+  "The presenter, who runs the talk, shows a join code (`Rotate`, reply `Code`). Showing a new code signs everyone out: everyone has to join again with the new code.",
+  "`Join` with the current code signs the person in and starts a new session for them (reply `Joined`, with the session's id). Any other code is refused (reply `WrongCode`).",
+  "A session started before the latest code is signed out for good. Every `Look` or `Vote` on it replies `SignedOut`, and none of its votes counts. The person must join again.",
+  "`Look` is a phone coming back from the lock screen and asking where it is. On a current session it replies `SignedIn` with the person's name.",
+  "`Vote` on a current session counts. Each person has one vote; a second vote replaces the first. The reply `Counted` gives the number of people who have voted.",
+]
+---
+<SectionLayout num="09" page="exercise" description="Live report exercise: record and replay the inputs needed to reproduce a user-reported failure.">
+  <ExerciseScreen
+    folder="09-live-report"
+    minutes={section("09").minutes}
+    question="When someone says “something went wrong”, how far can an agent get from that sentence alone? How much further does it get with a report that carries what actually happened?"
+    situation="The booth app lets people at a talk join with a code and vote in the presenter's polls. Forty people use it, and one reports “Something went wrong.” The existing tests pass. First give an agent the user's description and `src/booth.ts`, and compare what it can establish with the evidence needed to reproduce the failure."
+    commands={[
+      { cmd: "pnpm start", does: "Simulates forty participants, prints the user's sentence (the description the report carries), writes `report.json`, and checks how many replies replay reproduces." },
+      { cmd: "pnpm test", does: "The booth's tests. They are green." },
+      { cmd: "pnpm check", does: "Checks the exercise requirements." },
+    ]}
+    steps={[
+      "Read the names first. A `Booth` has one method, `send(request)`, which returns a `Reply`; both are in `src/booth.ts`. `MakeBooth`, a type declared in `src/report.ts`, is the shape of `makeBooth`, the function in `src/booth.ts` that builds a fresh booth from a `newCode` function, the booth's source of random join codes. `newCode` is the edge your recording must capture.",
+      "Implement `instrument` in `src/report.ts`. It receives `makeBooth` and the real `newCode`. It passes `makeBooth` its own `newCode`, which calls the real one and writes down each code it hands out. It returns that booth's `send` and a `report` function, which exports the recorded requests, replies and codes as JSON. A report, once returned, must not change when later requests arrive. Record any other external inputs the same way.",
+      "Implement `replay`. It takes a report, builds a fresh booth whose `newCode` hands back the recorded codes in order, sends it every recorded request, and returns every reply. The signatures are below.",
+      "Run `pnpm start` to write `report.json`, then give the report to your agent. Use replay to step through the recorded replies, and compare each with “The booth's rules” below to find the first that breaks one.",
+      "Repair `src/booth.ts`.",
+      "Discuss what you would tell the person who reported the problem and how you would address any affected votes. You are responsible for those decisions and that communication.",
+    ]}
+    rules={[
+      "Your `replay` function must reproduce the recorded replies from `report.json` on a fresh booth.",
+      "Here the booth is a plain object with one method, `send`, built by a plain function (`makeBooth` in `src/booth.ts`). In an Effect service the same recording would be a layer wrapped around the services the requests go through.",
+      "The report may contain activity from all forty participants. In production, remove unnecessary personal data before sharing it and define how long to retain it.",
+      "A real log grows without bound, so real systems record from a snapshot: the state at some moment, plus every request since.",
+    ]}
+    gates={[
+      { name: "`tsc` in strict mode", detail: "The project type-checks." },
+      { name: "Lint", detail: "The type-aware linter accepts `src/`." },
+      { name: "The examples still pass", detail: "`test/examples.test.ts`, the tests `pnpm test` runs, is still green." },
+      { name: "A report reproduces what happened", detail: "`replay` reproduces the recorded replies using only the report." },
+      { name: "It no longer happens", detail: "The repaired booth passes the checks for the reported failure." },
+    ]}
+    leaveAlone={[
+      { path: "check/", why: "The tests that judge your repair, and the booth as it shipped. Closed until you are green." },
+      { path: "afternoon.mjs", why: "One simulated afternoon at the booth; its source gives the problem away. Run it through `pnpm start`." },
+    ]}
+    testYourself={[
+      "Give one agent the sentence and the code. Give another the report your instrumented booth produces. Ask both what happened and how sure they are.",
+    ]}
+  >
+    <BoothReport slot="scene" />
+    <div slot="code">
+      <CodePanel snippet="09/report-signatures" region="signatures" title="src/report.ts" static />
+    </div>
+    <section slot="side" class="lr-rules card" aria-labelledby="booth-rules">
+      <h3 id="booth-rules">The booth's rules</h3>
+      <p>The intended behaviour every reply must follow. Replies and requests are named as in <code>src/booth.ts</code>. On this page, a <strong>session</strong> means only one person's sign-in on one phone; the presenter's run of the polls is called <strong>the talk</strong>. <code>Look</code> and <code>Vote</code> carry the session's id, the one <code>Joined</code> returned, in their <code>session</code> field.</p>
+      <ol>
+        {boothRules.map((r) => <li set:html={inline(r)} />)}
+      </ol>
+    </section>
+  </ExerciseScreen>
+</SectionLayout>

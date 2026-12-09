@@ -1,0 +1,28 @@
+---
+// Section 01's scene: the five voters from people.mjs, each phone labelled with what happened to that
+// vote, all fed by one try/catch. The screens show abstract lines, not the replies: what each phone
+// says is for pnpm start to show, and drawing it would show what the shared handler answers.
+const phones = [
+  { x: 12, who: "Ada", about: "valid vote" },
+  { x: 82, who: "Ben", about: "removed" },
+  { x: 152, who: "Cleo", about: "poll closed" },
+  { x: 222, who: "Dan", about: "bad option" },
+  { x: 292, who: "Eve", about: "DB down" },
+]
+---
+<svg class="illo" viewBox="0 0 360 236" role="img" aria-label="Five phones, one per voter: Ada casts a valid vote; Ben was removed; Cleo votes after the poll closed; Dan picks an option that does not exist; Eve votes while the database is down. All five replies come from one try/catch.">
+  {phones.map(({ x, who, about }) => (
+    <g>
+      <rect x={x} y="12" width="56" height="92" rx="9" class="illo-line" />
+      <path d={`M${x + 20} 20h16`} class="illo-thin" />
+      <rect x={x + 8} y="38" width="40" height="30" rx="4" class="illo-paper" />
+      <path d={`M${x + 14} 48h28M${x + 14} 58h20`} class="illo-thin" />
+      <text x={x + 28} y="120" text-anchor="middle" class="illo-level">{who}</text>
+      <text x={x + 28} y="133" text-anchor="middle" class="illo-level">{about}</text>
+      <path d={`M${x + 28} 140v14`} class="illo-thin" />
+    </g>
+  ))}
+  <path d="M40 154h280" class="illo-thin" />
+  <path d="M180 154v18" class="illo-line" />
+  <text x="180" y="198" text-anchor="middle" class="illo-word">{"try { … } catch { … }"}</text>
+</svg>

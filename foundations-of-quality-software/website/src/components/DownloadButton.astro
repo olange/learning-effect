@@ -1,0 +1,117 @@
+---
+// The download in the site header: the whole workshop as one ZIP, packed at build time by
+// scripts/bundle.mjs. Wide screens show what is inside and what it needs; narrow ones show the
+// size only. Hidden in presenter mode, where the header is hidden.
+import { download } from "../lib/download.ts"
+
+const label = `Download the workshop materials: a ZIP of ${download.size} with every exercise, the trial kit and this site. You need Node 24.12 or later and pnpm.`
+---
+<a class="dl" href={download.href} download={download.file} aria-label={label} title={label}>
+  <span class="dl-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14" /></svg>
+  </span>
+  <span class="dl-text" aria-hidden="true">
+    <span class="dl-title">Download<span class="dl-long"> the workshop</span></span>
+    <span class="dl-sub">ZIP, {download.size}<span class="dl-needs"> · Node 24.12 or later and pnpm</span></span>
+  </span>
+</a>
+
+<style>
+  .dl {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 2.75rem;
+    padding: 0.3rem var(--space-4) 0.3rem 0.3rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    line-height: 1.15;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 120ms var(--ease), border-color 120ms var(--ease), transform 120ms var(--ease);
+  }
+  .dl:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent-soft) 70%, var(--accent) 12%);
+    color: var(--accent-strong);
+  }
+  .dl:active {
+    transform: translateY(1px);
+  }
+  .dl-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .dl-icon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .dl:hover .dl-icon svg {
+    animation: nudge 600ms var(--ease) 1;
+  }
+  .dl-text {
+    display: grid;
+    gap: 0.1rem;
+  }
+  .dl-title {
+    font-size: var(--step--1);
+    font-weight: 700;
+  }
+  .dl-sub {
+    color: var(--ink-2);
+    font-size: var(--step--2);
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+  }
+  @keyframes nudge {
+    50% {
+      transform: translateY(2px);
+    }
+  }
+  /* Laptop: drop the requirements line, keep the size. */
+  @media (max-width: 1280px) {
+    .dl-needs {
+      display: none;
+    }
+  }
+  /* Tablet and phone: a compact pill with the size. */
+  @media (max-width: 760px) {
+    .dl-long {
+      display: none;
+    }
+    .dl {
+      padding-right: var(--space-3);
+    }
+  }
+  @media (max-width: 420px) {
+    .dl {
+      gap: var(--space-2);
+      min-height: 2.5rem;
+    }
+    .dl-icon {
+      width: 1.9rem;
+      height: 1.9rem;
+    }
+    .dl-title {
+      display: none;
+    }
+    .dl-sub {
+      color: var(--accent-strong);
+      font-size: var(--step--1);
+      font-weight: 700;
+    }
+  }
+</style>

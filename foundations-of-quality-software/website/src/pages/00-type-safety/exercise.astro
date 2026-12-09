@@ -1,0 +1,67 @@
+---
+import SectionLayout from "../../layouts/SectionLayout.astro"
+import ExerciseScreen from "../../components/ExerciseScreen.astro"
+import { section } from "../../data/sections.ts"
+import ClosingReport from "../../components/illustrations/ClosingReport.astro"
+import { url } from "../../lib/url.ts"
+---
+<SectionLayout num="00" page="exercise" description="Type safety exercise: a closing report that is wrong, and no crash.">
+  <ExerciseScreen
+    folder="00-type-safety"
+    minutes={section("00").minutes}
+    question="Static types can detect values used in the wrong place, such as a poll ID passed where a presenter-token ID belongs (a presenter token is what lets one device run the session as the presenter). Compare the compiler with reviewing plain JavaScript: which finds the mistakes more reliably, and what does each approach cost?"
+    situation="The polling app has closed two polls, imported late paper ballots, and revoked access for a lost phone. `src/main.js` prints a closing report without crashing. Compare that report with the intended behaviour described in the file's comments."
+    commands={[
+      { cmd: "pnpm start", does: "Prints the closing report." },
+      { cmd: "pnpm exec tsc", does: "Checks the types. Node runs `.ts` files without checking them, so `pnpm start` proves nothing about types." },
+      { cmd: "pnpm check", does: "Checks the exercise requirements." },
+    ]}
+    steps={[
+      "Run `pnpm start`. Read the report next to the comments in `src/main.js`, and count what is wrong. Then ask yourself how you would know if the comments were not there.",
+      "Rename the files in `src/` to `.ts`, and their imports with them.",
+      "Make a poll id, a presenter token id and an option id three different types to the compiler, even when all three are `1`. (A presenter token is what lets one device, such as the stage screen or a phone, run the session as the presenter; the report revokes the token of a lost phone.) A brand exists only for the compiler: the running program still sees `1`.",
+      "Use `Brand` from `effect` (see \"The words you need\"). Make each id in one place, with `Brand.nominal` or a single cast there. Either works.",
+      "An option belongs to one poll. Each poll has a name: `poll`, the function in `src/room.ts` that makes a poll, takes it as its second argument (`poll(1, \"editor\", …)` and `poll(2, \"indent\", …)` in `src/main.ts`). Make that name the poll's type parameter, and use it in the brand of the poll's options, as the fifth type in \"Say more in the type\", on the teach page, does with a ticket's queue.",
+      "`credit` in `src/room.ts`, which takes a poll and one of its options, must refuse an option from another poll.",
+      "Run `pnpm exec tsc` and fix what it names. Then run `pnpm check`.",
+    ]}
+    rules={[
+      "Use the types to expose incorrect calls; do not repair those calls before the compiler has checked them.",
+      "Keep the function names and the order of their arguments.",
+      "`any` is not allowed anywhere.",
+      "`check/types.ts` lists what your types have to refuse.",
+    ]}
+    gates={[
+      { name: "`src/` is TypeScript", detail: "No `.js` file is left in `src/`." },
+      { name: "No escape hatch", detail: "No `any`, `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck` in `src/`. (`@ts-expect-error` tells tsc that the next line must fail to compile, and is itself an error if it does not; `@ts-nocheck` turns off checking for a whole file.)" },
+      { name: "`tsc` in strict mode", detail: "Accepts `src/`, and refuses every marked line in `check/types.ts`. Each line that must be refused is marked with a `// @ts-expect-error` comment above it; if your types accept the line, tsc reports \"Unused '@ts-expect-error' directive\"." },
+      { name: "The report is right", detail: "`pnpm start` prints the correct closing report." },
+    ]}
+    testYourself={[
+      "Before you add types, ask your agent whether this code is right, without running anything. Compare what it finds, and what that costs, with what `tsc` finds.",
+      "To try the same at the size of a real server, run `pnpm trial types` from the workshop folder. It copies the full polling server (about 4,500 lines) into your system's temporary folder, with type errors inserted on purpose and the types removed, and prints where the copy is. Ask your agent to review that copy in a fresh session, and write down what it reports, how long it took and what it cost; a review is one long agent session. Then run `pnpm trial types --check`, which runs `tsc` on the TypeScript version of the same code, with the same bugs, in seconds, and compare.",
+    ]}
+  >
+    <ClosingReport slot="scene" />
+    <div slot="side" class="card ex-words">
+      <h3>The words you need</h3>
+      <ul>
+        <li><code>Brand.Branded&lt;number, "OrderId"&gt;</code>: a number the compiler keeps apart from every other number, including other branded ones.</li>
+        <li><code>Brand.nominal&lt;OrderId&gt;()</code>: makes a constructor for it, with no check when the program runs.</li>
+        <li><code>NoInfer&lt;T&gt;</code> (TypeScript, not Effect): tells TypeScript not to infer <code>T</code> from this argument, so the argument must match a <code>T</code> fixed elsewhere. With <code>function pick&lt;T extends string&gt;(all: T[], one: NoInfer&lt;T&gt;)</code>, <code>pick(["light", "dark"], "blue")</code> no longer compiles.</li>
+      </ul>
+      <pre class="ex-snippet"><code>{`import { Brand } from "effect"
+
+type OrderId = Brand.Branded<number, "OrderId">
+const OrderId = Brand.nominal<OrderId>()
+const id: OrderId = OrderId(7) // still the number 7 at run time`}</code></pre>
+      <p>This example uses orders, not the exercise's ids.</p>
+      <p>A brand that names its owner, from the fifth type in <a href={url("/00-type-safety/#precision")}>"Say more in the type"</a>, where each ticket belongs to a queue: the queue's name is a type parameter inside the reply's brand, and <code>NoInfer</code> takes it from the ticket alone.</p>
+      <pre class="ex-snippet"><code>{`type ReplyId<Queue extends string = string> =
+  string & { readonly [brand]: \`ReplyId of \${Queue}\` }
+
+declare function reopenWith<Queue extends string>(
+  ticket: Ticket<Queue>, reply: ReplyId<NoInfer<Queue>>): Ticket<Queue>`}</code></pre>
+    </div>
+  </ExerciseScreen>
+</SectionLayout>
