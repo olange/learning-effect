@@ -1,3 +1,5 @@
+import { Data, Effect } from "effect"
+
 export interface Ballot {
   readonly participant: string
   readonly option: string
@@ -18,21 +20,29 @@ export const say = {
   invalid: "That is not an option on this poll. Pick another."
 }
 
-/** Stores one vote. */
-export function cast(room: Room, ballot: Ballot): void {
-  if (room.removed.has(ballot.participant)) throw new Error(say.removed)
-  if (!room.active) throw new Error(say.closed)
-  if (!room.options.includes(ballot.option)) throw new Error(say.invalid)
-  room.save(ballot)
+export class ParticipantRemoved extends Data.TaggedError("ParticipantRemoved")<{ readonly participant: string }> {}
+export class PollNotActive extends Data.TaggedError("PollNotActive") {}
+export class InvalidResponse extends Data.TaggedError("InvalidResponse")<{ readonly option: string }> {}
+
+/** Stores one vote. A database failure is a defect, not a typed error. */
+export function cast(
+  room: Room,
+  ballot: Ballot
+): Effect.Effect<void, ParticipantRemoved | PollNotActive | InvalidResponse> {
+  if (room.removed.has(ballot.participant)) return Effect.fail(new ParticipantRemoved({ participant: ballot.participant }))
+  if (!room.active) return Effect.fail(new PollNotActive())
+  if (!room.options.includes(ballot.option)) return Effect.fail(new InvalidResponse({ option: ballot.option }))
+  return Effect.sync(() => room.save(ballot))
 }
 
 /** The sentence on the voter's phone. */
-export function reply(room: Room, ballot: Ballot): string {
-  try {
-    cast(room, ballot)
-    return say.counted
-  } catch (error) {
-    if (error instanceof Error && error.message === say.closed) return say.closed
-    return "Something went wrong. Try again."
-  }
+export function reply(room: Room, ballot: Ballot): Effect.Effect<string> {
+  return cast(room, ballot).pipe(
+    Effect.as(say.counted),
+    Effect.catchTags({
+      ParticipantRemoved: () => Effect.succeed(say.removed),
+      PollNotActive: () => Effect.succeed(say.closed),
+      InvalidResponse: () => Effect.succeed(say.invalid)
+    })
+  )
 }
