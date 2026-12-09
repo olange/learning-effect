@@ -35,20 +35,22 @@ const record = Effect.fn("record")(
       return yield* new PollNotActive({ message: "This poll has closed, so your vote wasn't counted." })
     }
     if (!poll.options.includes(option)) {
-      return yield* Effect.fail(new Error("That is not an option on this poll. Pick another."))
+      return yield* new UnknownOption({ message: "That is not an option on this poll. Pick another." })
     }
-    ballots.save(poll.name, participant, option)
-    Effect.runFork(slides.refresh(poll.name))
+    yield* ballots.save(poll.name, participant, option)
+    yield* slides.refresh(poll.name)
   },
   Effect.tapError((error) => Effect.flatMap(Dashboard, (dashboard) => dashboard.refused(error.name)))
 )
 
 /** The sentence on the voter's phone. */
-export const reply = Effect.fn("reply")(function*(poll: Poll, participant: string, option: string) {
-  try {
+export const reply = Effect.fn("reply")(
+  function*(poll: Poll, participant: string, option: string) {
     yield* record(poll, participant, option)
     return "Your vote was counted."
-  } catch (error) {
-    return String(error)
-  }
-})
+  },
+  Effect.catchTags({
+    PollNotActive: (error) => Effect.succeed(error.message),
+    UnknownOption: (error) => Effect.succeed(error.message)
+  })
+)
