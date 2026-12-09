@@ -1,4 +1,4 @@
-import { bars, credit, option, paint, poll, revoke, token, total } from "./room.js"
+import { bars, credit, leader, option, paint, parseLabel, parseVotes, poll, revoke, token, total } from "./room.ts"
 
 const editor = poll(1, "editor", { Vim: 10, Emacs: 11 })
 const indent = poll(2, "indent", { Tabs: 20, Spaces: 21 })
@@ -13,15 +13,15 @@ credit(indent, option(indent, "Spaces"), 3)
 
 // One paper ballot box arrives late, typed into a form. All three are for Emacs.
 const form = { label: "Emacs", votes: "3" }
-credit(editor, option(editor, form.label), form.votes)
+credit(editor, option(editor, parseLabel(editor, form.label)), parseVotes(form.votes))
 
 // Someone at the back votes last, for Spaces.
-credit(editor, option(indent, "Spaces"), 1)
+credit(indent, option(indent, "Spaces"), 1)
 
 // The presenter's phone went missing at lunch. The stage screen must keep working.
-const working = revoke([stage, lost], editor.id)
+const working = revoke([stage, lost], lost.id)
 
 console.log(`editor: ${bars(editor).map(paint).join(", ")} (${total(editor)} votes)`)
 console.log(`indent: ${bars(indent).map(paint).join(", ")} (${total(indent)} votes)`)
-console.log(`leading editor: ${paint({ pollId: editor.id, votes: total(editor) })}`)
+console.log(`leading editor: ${paint(leader(editor))}`)
 console.log(`still signed in: ${working.map((token) => token.name).join(", ")}`)
